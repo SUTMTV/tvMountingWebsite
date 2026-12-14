@@ -19,7 +19,9 @@ def quote():
         wall_type = request.form.get('wall_type')
         services = request.form.getlist('services')
         details = request.form.getlist('details')
-
+@app.route("/thank-you")
+def thank_you():
+    return render_template("thank-you.html")
         #TODO: Process the quote (e.g. send an email notification to yourself or save to database)
         
         return render_template('quote_success.html', name=name)
