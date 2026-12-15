@@ -225,6 +225,15 @@ src="https://www.facebook.com/tr?id=1713880446802417&ev=PageView&noscript=1"
         </div>
         <p class="footer-copy">Serving St. George, Washington, Ivins, Santa Clara, Hurricane &amp; surrounding areas</p>
     </footer>
+<script>
+  // Meta pixel: record a Contact when a phone (tel:) link is clicked
+  document.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
+    if (link && typeof fbq === 'function') {
+      fbq('track', 'Contact');
+    }
+  });
+<\/script>
             <script src="{{ url_for('static', filename='script.js') }}" type="text/javascript"></script>
 
 </body>
