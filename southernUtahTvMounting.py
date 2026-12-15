@@ -2,6 +2,15 @@ from flask import Flask, render_template, request, redirect, url_for
 
 app = Flask(__name__)
 
+# Jobber hosted quote form. Jobber only auto-redirects to /thank-you from the hosted form
+# (not the embedded one), so every quote button points here.
+JOBBER_QUOTE_URL = "https://clienthub.getjobber.com/hubs/3928b611-6db2-46b3-b59b-c4a2df3ac684/public/requests/1419473/new"
+
+
+@app.context_processor
+def inject_jobber_url():
+    return {"JOBBER_QUOTE_URL": JOBBER_QUOTE_URL}
+
 
 #base server site host app
 @app.route("/")
@@ -69,7 +78,7 @@ def samsung_frame_install_service():
 def contact():
     return render_template("contact.html")
 
-@app.route("/thank-you")
+@app.route("/thank-you", strict_slashes=False)
 def thank_you():
     return render_template("thank-you.html")
 @app.route("/privacy-policy")
