@@ -4,26 +4,26 @@
 {% block content %}
       <div id="middle">
             <div class="hero-slides" id="hero-slides" role="region" aria-roledescription="carousel" aria-label="TV installation photos">
-                  <div class="hero-slide is-active" aria-hidden="false">
+                  <div class="hero-slide is-active" aria-hidden="false" style="--slide-bg: url('{{ url_for('static', filename='assets/mainTvHanging.webp') }}')">
                         <img src="{{ url_for('static', filename='assets/mainTvHanging.webp') }}" alt="TV mounted above a fireplace">
                   </div>
-                  <div class="hero-slide" aria-hidden="true">
+                  <div class="hero-slide" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/GalleryFire.jpeg') }}')">
                         <img src="{{ url_for('static', filename='assets/GalleryFire.jpeg') }}" alt="TV installed on a fireplace wall">
                   </div>
-                  <div class="hero-slide" aria-hidden="true">
+                  <div class="hero-slide" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/TVFireplace.jpg') }}')">
                         <img src="{{ url_for('static', filename='assets/TVFireplace.jpg') }}" alt="Completed TV installation">
                   </div>
-                  <div class="hero-slide" aria-hidden="true">
+                  <div class="hero-slide" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/InWallConcealment.JPG') }}')">
                         <img src="{{ url_for('static', filename='assets/InWallConcealment.JPG') }}" alt="TV installation with concealed in-wall cables">
                   </div>
-                  <div class="hero-slide" aria-hidden="true">
+                  <div class="hero-slide" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/SoundBarInstall.jpg') }}')">
                         <img src="{{ url_for('static', filename='assets/SoundBarInstall.jpg') }}" alt="TV and soundbar installation">
                   </div>
-                  <div class="hero-slide" aria-hidden="true">
+                  <div class="hero-slide" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/AlcoveCustom.jpeg') }}')">
                         <img src="{{ url_for('static', filename='assets/AlcoveCustom.jpeg') }}" alt="TV mounted in a custom alcove">
                   </div>
 
-                  <div class="hero-slide" aria-hidden="true">
+                  <div class="hero-slide" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/sam_chilling.png') }}')">
                         <img src="{{ url_for('static', filename='assets/sam_chilling.png') }}" alt="Completed TV mounting project">
                   </div>
             </div>

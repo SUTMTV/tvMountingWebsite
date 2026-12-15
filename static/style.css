@@ -1370,3 +1370,36 @@ a {
         scroll-behavior: auto;
     }
 }
+
+/* ------------------------------------------------------------ desktop photo framing
+   Most photos are tall phone shots. On wide screens "cover" cropped off their tops and
+   bottoms, so on desktop show each whole photo instead. Mobile keeps the full-bleed look. */
+@media (min-width: 901px) {
+    /* hero: whole photo in the middle, a blurred copy of it fills the sides */
+    .hero-slide::before {
+        content: "";
+        position: absolute;
+        inset: -40px;
+        background: var(--slide-bg) center / cover no-repeat;
+        filter: blur(28px) brightness(0.55) saturate(1.2);
+    }
+
+    .hero-slide img {
+        position: relative;
+        object-fit: contain;
+    }
+
+    /* side-by-side sections: keep each photo's own shape, capped so tall ones don't dominate */
+    .image-side {
+        align-items: center;
+    }
+
+    .image-side img {
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        max-height: 560px;
+        aspect-ratio: auto;
+        object-fit: contain;
+    }
+}
