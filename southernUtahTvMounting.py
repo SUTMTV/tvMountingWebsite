@@ -1,12 +1,27 @@
 from flask import Flask, render_template, request, redirect, url_for
+import json
+import os
 
 app = Flask(__name__)
+
+REVIEWS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reviews.json")
+
+
+def load_reviews():
+    """Read reviews.json; return [] if it's missing, empty, or invalid so the site still loads."""
+    try:
+        with open(REVIEWS_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError) as e:
+        app.logger.warning("Could not load reviews.json: %s", e)
+        return []
+    return data if isinstance(data, list) else []
 
 
 #base server site host app
 @app.route("/")
 def home():
-    return render_template("index.html")
+    return render_template("index.html", reviews=load_reviews())
 
 @app.route('/quote', methods=['GET', 'POST'])
 def quote():

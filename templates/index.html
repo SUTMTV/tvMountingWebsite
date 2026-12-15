@@ -116,9 +116,165 @@
             </div>
       </div>
 
+      <!-- google reviews right here (filled from reviews.json) -->
+      {% if reviews %}
+      <section id="reviews" aria-labelledby="reviews-heading">
+            <div class="reviews-heading">
+                  <h2 id="reviews-heading">What Our Customers Say</h2>
+                  <p class="reviews-rating"><i class="fab fa-google" aria-hidden="true"></i> Google Reviews</p>
+            </div>
+
+            <div class="reviews-marquee">
+                  <ul class="reviews-track" data-reviews-track>
+                        {% for review in reviews %}
+                        <li class="review-card">
+                              {% set stars = review.get('stars', 5) | int %}
+                              <div class="review-stars" aria-label="{{ stars }} out of 5 stars">{% for _ in range(stars) %}<i class="fas fa-star"></i>{% endfor %}</div>
+                              <p class="review-text">{{ review.get('text', '') }}</p>
+                              <div class="review-author">
+                                    <span class="review-name">{{ review.get('name', '') }}</span>
+                                    <span class="review-date">{{ review.get('date', '') }}</span>
+                              </div>
+                              <i class="fab fa-google review-google" aria-hidden="true"></i>
+                        </li>
+                        {% endfor %}
+                  </ul>
+            </div>
+      </section>
+      {% endif %}
+
 </div>
       <div class="home-services-cta">
             <button class="btn_one" type="button" aria-controls="services-overlay" aria-expanded="false" data-services-open>Explore All Your Options</button>
       </div>
+
+      <style>
+            /* Google reviews: cards scroll in from the right side and move left */
+            .reviews-heading {
+                  text-align: center;
+                  margin-bottom: 1.75rem;
+            }
+            .reviews-heading h2 {
+                  font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+                  margin-bottom: 0.5rem;
+            }
+            .reviews-rating {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 0.5rem;
+                  margin: 0;
+                  color: var(--muted-light);
+                  font-size: 0.95rem;
+                  font-weight: 500;
+            }
+            .reviews-marquee {
+                  overflow: hidden;
+                  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+                  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+            }
+            .reviews-track {
+                  display: flex;
+                  flex-direction: row;
+                  flex-wrap: nowrap;
+                  gap: 1rem;
+                  width: max-content;
+                  margin: 0;
+                  padding: 0.5rem 0;
+                  list-style: none;
+                  animation: reviews-slide 45s linear infinite;
+            }
+            .reviews-marquee:hover .reviews-track,
+            .reviews-marquee:focus-within .reviews-track {
+                  animation-play-state: paused;
+            }
+            /* the track holds two copies of the cards, so shifting by half loops seamlessly */
+            @keyframes reviews-slide {
+                  from { transform: translateX(0); }
+                  to   { transform: translateX(calc(-50% - 0.5rem)); }
+            }
+            .review-card {
+                  position: relative;
+                  display: flex;
+                  flex-direction: column;
+                  flex: 0 0 auto;
+                  width: clamp(260px, 30vw, 340px);
+                  min-height: 200px;
+                  padding: 1.25rem 1.35rem;
+                  border: 1px solid var(--line-light);
+                  border-radius: var(--radius-sm);
+                  background: rgba(255, 255, 255, 0.04);
+                  box-shadow: var(--shadow-sm);
+            }
+            .review-stars {
+                  display: flex;
+                  gap: 0.2rem;
+                  margin-bottom: 0.75rem;
+                  color: var(--cream);
+                  font-size: 0.85rem;
+            }
+            .review-text {
+                  flex: 1 1 auto;
+                  margin: 0 0 1rem;
+                  color: var(--muted-light);
+                  font-size: 0.95rem;
+            }
+            .review-author {
+                  display: flex;
+                  flex-direction: column;
+                  padding-top: 0.75rem;
+                  border-top: 1px solid var(--line-light);
+            }
+            .review-name {
+                  font-family: var(--font-display);
+                  font-weight: 700;
+                  font-size: 1rem;
+            }
+            .review-date {
+                  color: var(--muted-light);
+                  font-size: 0.8rem;
+            }
+            .review-google {
+                  position: absolute;
+                  top: 1.15rem;
+                  right: 1.25rem;
+                  color: rgba(255, 255, 255, 0.35);
+                  font-size: 1rem;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                  .reviews-marquee {
+                        overflow-x: auto;
+                        -webkit-mask-image: none;
+                        mask-image: none;
+                  }
+                  .reviews-track {
+                        animation: none;
+                  }
+            }
+      </style>
+
+      <script>
+            // repeat the review cards until one set is wider than the screen, then double it,
+            // so the scrolling loop (which shifts by half the track) never shows a gap
+            (function () {
+                  var track = document.querySelector('[data-reviews-track]');
+                  if (!track || !track.children.length) return;
+                  var originals = Array.prototype.slice.call(track.children);
+                  function addCopy() {
+                        originals.forEach(function (card) {
+                              var clone = card.cloneNode(true);
+                              clone.setAttribute('aria-hidden', 'true');
+                              track.appendChild(clone);
+                        });
+                  }
+                  var screenWidth = Math.max(window.innerWidth, 1920);
+                  var copies = 1;
+                  while (track.scrollWidth < screenWidth && copies < 10) {
+                        addCopy();
+                        copies++;
+                  }
+                  // duplicate the whole set so the two halves match exactly
+                  for (var i = 0; i < copies; i++) addCopy();
+            })();
+      </script>
 
 {% endblock %}
