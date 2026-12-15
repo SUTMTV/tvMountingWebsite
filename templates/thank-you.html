@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div id="header_padding"></div>
+    <section style="text-align: center; padding: 60px 20px; max-width: 650px; margin: 0 auto;">
+        <h1>Quote Request Received!</h1>
+        <p>Thank you for reaching out to Southern Utah TV Mounting. Sam and the team have received your details and will text or call you shortly with your quote.</p>
+        <br>
+        <a href="{{ url_for('home') }}" class="btn_one">Return to Home</a>
+    </section>
+</div>
+
+<script>
+  // Fire Google Ads conversion once per quote submission
+  if (!sessionStorage.getItem('sutv_quote_converted')) {
+    gtag('event', 'conversion', {
+      'send_to': 'AW-17916285260/tPQfCJymy_sbEMyik99C'
+    });
+    sessionStorage.setItem('sutv_quote_converted', 'true');
+  }
+</script>
+{% endblock %}

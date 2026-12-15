@@ -41,15 +41,37 @@
         // Google Tag
         gtag('config', 'GT-PB6FP33L');
         
+        // Website call conversion (swaps displayed phone number for Google forwarding number)
+        gtag('config', 'AW-17916285260/FW-fCKSb6fIbEMyik99C', {
+            'phone_conversion_number': '(928) 533-5549'
+        });
+
         //gtm tag
         gtag('config', 'GTM-TC7B6XTB');
     </script>
 
             <!--  google tags ^^^-->
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Southern Utah TV Mounting | Expert TV Mounting Solutions - Book Now</title>
+    <!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1713880446802417');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1713880446802417&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
+      <title>Southern Utah TV Mounting | Expert TV Mounting Solutions - Book Now</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.7.0/animate.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,7 +90,7 @@
       </a>
       <div id="links">
             <button class="btn_one" type="button" aria-controls="services-overlay" aria-expanded="false" data-services-open>Services</button>
-            <a class="btn_one btn-primary" href="{{ url_for('contact') }}">Get A Quote</a>
+           <a class="btn_one btn-primary" href="{{ JOBBER_QUOTE_URL }}">Get A Quote</a>
             <a class="btn_one" href="tel:+19285335549"><i class="fas fa-phone-alt" aria-hidden="true"></i>(928) 533-5549</a>
       </div>
     </div>
@@ -95,7 +117,7 @@
                       <a href="{{ url_for('alcove_service') }}">Custom Alcove Solutions <span aria-hidden="true">&rarr;</span></a>
                       <a href="{{ url_for('moterized_fireplace_service') }}">Motorized Mantel-Mount Installation <span aria-hidden="true">&rarr;</span></a>
                 </nav>
-                <a class="services-overlay-quote" href="{{ url_for('contact') }}">Not sure what you need? Get a quote</a>
+               <a class="services-overlay-quote" href="{{ JOBBER_QUOTE_URL }}">Not sure what you need? Get a quote</a>
           </div>
     </dialog>
 
