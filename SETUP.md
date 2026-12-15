@@ -6,7 +6,7 @@ sends a hashed event to Meta's Conversions API.
 
 | Jobber webhook topic | Meta event |
 | --- | --- |
-| REQUEST_CREATE | Lead |
+| REQUEST_CREATE | none (ignored; the browser pixel Lead on /thank-you is the source of truth) |
 | QUOTE_APPROVED | QuoteApproved (custom event, with quote total, USD) |
 | INVOICE_UPDATE (only when the invoice status is PAID) | Purchase (invoice total, USD) |
 | APP_DISCONNECT | clears stored tokens |
@@ -28,7 +28,8 @@ you would have to reconnect Jobber after every restart.
 3. Scopes (read only): **Read Requests**, **Read Quotes**, **Read Invoices**, **Read Clients**.
    (Webhooks are only delivered if the app has the read scope for that object.)
 4. Webhooks, all pointing to `https://www.southernutahtvmounting.com/webhooks/jobber`:
-   REQUEST_CREATE, QUOTE_APPROVED, INVOICE_UPDATE, APP_DISCONNECT.
+   QUOTE_APPROVED, INVOICE_UPDATE, APP_DISCONNECT. Do not subscribe REQUEST_CREATE
+   (the code ignores it anyway, to avoid double-counting the pixel Lead).
    (Jobber's docs describe invoice payment changes arriving as INVOICE_UPDATE; the code
    checks the invoice status is PAID. If your Developer Center also lists INVOICE_PAID,
    you can add it too; the code handles it.)
@@ -63,7 +64,6 @@ Check with `https://www.southernutahtvmounting.com/jobber/status?key=<JOBBER_SET
 
 - Customer data sent to Meta is SHA-256 hashed after normalization. Raw customer data is never logged.
 - Duplicate webhook deliveries are ignored (one event per Jobber record; one Purchase per invoice).
-- The website pixel already fires Lead on /thank-you. The server Lead from REQUEST_CREATE is a
-  separate event with its own event_id, so a website lead that also becomes a Jobber request can be
-  counted twice by Meta. See the report for options.
+- Leads come only from the browser pixel on /thank-you. REQUEST_CREATE does not send a
+  server-side Lead, so website leads are not double-counted.
 - Tests: `pip install pytest requests && pytest -q tests`

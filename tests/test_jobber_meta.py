@@ -67,7 +67,8 @@ def test_webhook_bad_signature_401(client):
 def test_webhook_valid_returns_200_and_queues(client):
     r = post(client, hook("REQUEST_CREATE"))
     assert r.status_code == 200
-    assert client.started[0]["topic"] == "REQUEST_CREATE"
+    # REQUEST_CREATE is accepted (200) but not processed, to avoid double-counting the pixel Lead
+    assert client.started == []
 
 
 def test_webhook_unknown_topic_ignored(client):
@@ -114,16 +115,11 @@ CLIENT = {"id": "c1", "firstName": "Jane", "lastName": "Doe", "email": "jane@exa
                              "country": "United States"}}
 
 
-def test_request_maps_to_lead():
+def test_request_create_sends_no_server_lead():
     rec = {"id": "r1", "email": None, "phone": None, "contactName": None, "client": CLIENT,
            "property": None}
-    key, ev = jobber_meta.build_event("REQUEST_CREATE", "r1", "2026-12-14T10:00:00-07:00", rec)
-    assert key == "REQUEST_CREATE:r1"
-    assert ev["event_name"] == "Lead"
-    assert ev["action_source"] == "system_generated"
-    assert ev["user_data"]["em"] == [sha("jane@example.com")]
-    assert ev["user_data"]["st"] == [sha("ut")]
-    assert ev["custom_data"]["event_source"] == "crm"
+    assert "REQUEST_CREATE" not in jobber_meta.TOPIC_EVENTS
+    assert jobber_meta.build_event("REQUEST_CREATE", "r1", "2026-12-14T10:00:00-07:00", rec) == (None, None)
 
 
 def test_quote_approved_maps_to_custom_event_with_value():
@@ -185,14 +181,14 @@ def test_process_sends_once_and_dedupes(client, monkeypatch):
 def test_process_releases_claim_when_meta_fails(client, monkeypatch):
     monkeypatch.setenv("META_CAPI_TOKEN", "tok")
     monkeypatch.setattr(jobber_meta, "graphql", lambda q, v: {
-        "request": {"id": v["id"], "client": CLIENT}})
+        "quote": {"id": v["id"], "amounts": {"total": 100}, "client": CLIENT}})
     calls = []
 
     def fake_post(url, json=None, timeout=None):
         calls.append(1)
         return FakeResp(500 if len(calls) == 1 else 200, {"error": {"code": 1}})
     monkeypatch.setattr(jobber_meta.requests, "post", fake_post)
-    ev = hook("REQUEST_CREATE", "req9")["data"]["webHookEvent"]
+    ev = hook("QUOTE_APPROVED", "q9")["data"]["webHookEvent"]
     jobber_meta.process_webhook(ev)
     jobber_meta.process_webhook(ev)  # retry allowed because claim was released
     assert len(calls) == 2

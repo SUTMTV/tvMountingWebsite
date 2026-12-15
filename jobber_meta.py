@@ -1,6 +1,6 @@
 """Jobber -> Meta Conversions API sync for Southern Utah TV Mounting.
 
-Jobber webhooks (REQUEST_CREATE, QUOTE_APPROVED, INVOICE_UPDATE) are verified with
+Jobber webhooks (QUOTE_APPROVED, INVOICE_UPDATE; REQUEST_CREATE is accepted but ignored) are verified with
 HMAC-SHA256, acknowledged immediately, and processed in a background thread that
 fetches the record from Jobber's GraphQL API and sends a hashed server event to
 Meta's Conversions API.
@@ -39,7 +39,8 @@ JOBBER_GRAPHQL_URL = "https://api.getjobber.com/api/graphql"
 
 # topic -> (Meta event name, Jobber object)
 TOPIC_EVENTS = {
-    "REQUEST_CREATE": "Lead",
+    # REQUEST_CREATE is intentionally not mapped: the browser pixel fires Lead on
+    # /thank-you, so a server-side Lead would double-count website leads.
     "QUOTE_APPROVED": "QuoteApproved",
     "INVOICE_UPDATE": "Purchase",
     "INVOICE_PAID": "Purchase",  # handled too, in case this topic exists on the app

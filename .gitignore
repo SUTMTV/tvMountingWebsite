@@ -1,1 +1,5 @@
 /venv
+key.txt
+key.txt.pub
+*.pem
+id_*
