@@ -42,3 +42,31 @@ def test_call_conversion_snippet_sitewide(client):
         html = client.get(path).get_data(as_text=True)
         assert "AW-17916285260/FW-fCKSb6fIbEMyik99C" in html
         assert "(928) 533-5549" in html
+
+
+OTHER_PAGES = ["/", "/contact", "/quote", "/standard_service", "/outdoor_service",
+               "/privacy-policy", "/terms-of-service"]
+
+
+def test_meta_lead_once_on_thank_you(client):
+    html = client.get("/thank-you").get_data(as_text=True)
+    assert html.count("fbq('track', 'Lead'") == 1
+    assert "content_name: 'Quote Request'" in html
+    assert "eventID: metaEventId" in html
+    assert "typeof fbq === 'function'" in html
+    # existing Google Ads conversion still fires there
+    assert html.count(CONVERSION) == 1
+
+
+def test_meta_lead_not_on_other_pages(client):
+    for path in OTHER_PAGES:
+        html = client.get(path).get_data(as_text=True)
+        assert "'Lead'" not in html, path
+
+
+def test_meta_contact_handler_in_base(client):
+    for path in ["/"] + OTHER_PAGES + ["/thank-you"]:
+        html = client.get(path).get_data(as_text=True)
+        assert 'a[href^="tel:"]' in html, path
+        assert "fbq('track', 'Contact')" in html, path
+        assert "fbq('init', '1713880446802417')" in html, path
