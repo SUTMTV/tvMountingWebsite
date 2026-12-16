@@ -18,6 +18,9 @@ def load_reviews():
     return data if isinstance(data, list) else []
 
 
+import jobber_meta  # Jobber -> Meta Conversions API sync (see SETUP.md)
+jobber_meta.init_app(app)
+
 # Jobber hosted quote form. Jobber only auto-redirects to /thank-you from the hosted form
 # (not the embedded one), so every quote button points here.
 JOBBER_QUOTE_URL = "https://clienthub.getjobber.com/hubs/3928b611-6db2-46b3-b59b-c4a2df3ac684/public/requests/1419473/new"

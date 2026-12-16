@@ -19,5 +19,14 @@
     });
     sessionStorage.setItem('sutv_quote_converted', 'true');
   }
+
+  // Meta pixel: fire Lead once per quote submission
+  if (typeof fbq === 'function' && !sessionStorage.getItem('sutv_meta_lead_sent')) {
+    var metaEventId = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : 'lead-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+    fbq('track', 'Lead', { content_name: 'Quote Request' }, { eventID: metaEventId });
+    sessionStorage.setItem('sutv_meta_lead_sent', 'true');
+  }
 </script>
 {% endblock %}
