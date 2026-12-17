@@ -29,7 +29,9 @@ from datetime import datetime
 import requests
 from flask import Blueprint, jsonify, redirect, request, session
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("jobber_meta")
+log.setLevel(logging.INFO)
 
 bp = Blueprint("jobber_meta", __name__)
 
@@ -343,7 +345,7 @@ QUERIES = {
     "INVOICE": f"""
       query($id: EncodedId!) {{
         invoice(id: $id) {{
-          id invoiceStatus amounts {{ total paymentsTotal }}
+          id invoiceStatus amounts {{ total paymentsTotal invoiceBalance }}
           client {{ {CLIENT_FIELDS} }}
           billingAddress {{ {ADDRESS_FIELDS} }}
         }}
@@ -391,12 +393,25 @@ def _event_time(occurred_at):
     return ts
 
 
+def _invoice_is_paid(record):
+    status = str(record.get("invoiceStatus") or "").strip().upper()
+    if status == "PAID":
+        return True
+    amounts = record.get("amounts") or {}
+    try:
+        balance = float(amounts.get("invoiceBalance"))
+        paid = float(amounts.get("paymentsTotal") or 0)
+    except (TypeError, ValueError):
+        return False
+    return paid > 0 and balance <= 0 and status not in ("DRAFT", "BAD_DEBT")
+
+
 def build_event(topic, item_id, occurred_at, record):
     """Return (dedupe_key, event dict) or (None, None) if nothing should be sent."""
     name = TOPIC_EVENTS.get(topic)
     if not name or not record:
         return None, None
-    if name == "Purchase" and record.get("invoiceStatus") != "PAID":
+    if name == "Purchase" and not _invoice_is_paid(record):
         return None, None
 
     user_data = build_user_data(person_from_record(topic, record))
@@ -450,6 +465,7 @@ def send_to_meta(event):
 def process_webhook(event):
     topic = event.get("topic")
     item_id = event.get("itemId")
+    log.info("Jobber webhook received: topic=%s item=%s", topic, item_id)
     if topic == "APP_DISCONNECT":
         store().set_many({"access_token": None, "refresh_token": None, "expires_at": None})
         log.info("Jobber app disconnected; stored tokens cleared")
@@ -460,11 +476,20 @@ def process_webhook(event):
     field = {"REQUEST_CREATE": "request", "QUOTE_APPROVED": "quote", "INVOICE": "invoice"}[query_key]
     key = None
     try:
-        data = graphql(QUERIES[query_key], {"id": item_id})
-        record = data.get(field)
+        record = None
+        for attempt in range(4):
+            data = graphql(QUERIES[query_key], {"id": item_id})
+            record = data.get(field)
+            if query_key != "INVOICE" or not record or _invoice_is_paid(record) or attempt == 3:
+                break
+            time.sleep(5 * (attempt + 1))
         key, meta_event = build_event(topic, item_id, event.get("occurredAt"), record)
         if not meta_event:
-            log.info("Jobber %s %s: nothing to send", topic, item_id)
+            status = (record or {}).get("invoiceStatus")
+            amounts = (record or {}).get("amounts") or {}
+            log.warning("Jobber %s %s: nothing to send (record_found=%s invoiceStatus=%s "
+                        "paymentsTotal=%s invoiceBalance=%s)", topic, item_id, bool(record), status,
+                        amounts.get("paymentsTotal"), amounts.get("invoiceBalance"))
             return
         if not store().claim(key):
             log.info("Jobber %s %s: already sent, skipping", topic, item_id)
