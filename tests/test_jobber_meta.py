@@ -206,3 +206,24 @@ def test_token_refresh_stores_rotated_refresh_token(client, monkeypatch):
 def test_connect_requires_setup_key(client):
     assert client.get("/jobber/connect").status_code == 404
     assert client.get("/jobber/connect?key=wrong").status_code == 404
+
+
+# ---- paid-invoice detection ----
+@pytest.mark.parametrize("record, expected", [
+    ({"invoiceStatus": "PAID"}, True),
+    ({"invoiceStatus": "paid"}, True),
+    ({"invoiceStatus": "AWAITING_PAYMENT", "amounts": {"paymentsTotal": 350, "invoiceBalance": 0}}, True),
+    ({"invoiceStatus": "AWAITING_PAYMENT", "amounts": {"paymentsTotal": 0, "invoiceBalance": 350}}, False),
+    ({"invoiceStatus": "PAST_DUE", "amounts": {"paymentsTotal": 100, "invoiceBalance": 250}}, False),
+    ({"invoiceStatus": "DRAFT", "amounts": {"paymentsTotal": 350, "invoiceBalance": 0}}, False),
+    ({"invoiceStatus": "BAD_DEBT", "amounts": {"paymentsTotal": 350, "invoiceBalance": 0}}, False),
+])
+def test_invoice_is_paid(record, expected):
+    assert jobber_meta._invoice_is_paid(record) is expected
+
+
+def test_purchase_sent_when_balance_zero_but_status_not_flipped():
+    rec = {"id": "i2", "invoiceStatus": "AWAITING_PAYMENT",
+           "amounts": {"total": 350, "paymentsTotal": 350, "invoiceBalance": 0}, "client": CLIENT}
+    key, ev = jobber_meta.build_event("INVOICE_UPDATE", "i2", None, rec)
+    assert key == "Purchase:i2" and ev["event_name"] == "Purchase"
