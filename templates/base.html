@@ -2,25 +2,7 @@
 <html lang="en">
 <head>
       <meta charset="UTF-8">
-    <!-- Google Tag Manager -->
-    <script>
-    (function(w,d,s,l){
-        w[l]=w[l]||[];
-        w[l].push({
-            'gtm.start': new Date().getTime(),
-            event:'gtm.js'
-        });
-        var f=d.getElementsByTagName(s)[0],
-        j=d.createElement(s),
-        dl=l!='dataLayer'?'?l='+l:'';
-        j.async=true;
-        j.src='/wdwh'+dl;
-        f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer');
-    </script>
-    <!-- End Google Tag Manager -->
-
-    <!-- Existing Google tag (gtag.js) -->
+    <!-- Google tag (gtag.js): GA4, Google Ads, and the Google tag -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-3W68VT76BQ"></script>
 
     <script>
@@ -45,15 +27,16 @@
         gtag('config', 'AW-17916285260/FW-fCKSb6fIbEMyik99C', {
             'phone_conversion_number': '(928) 533-5549'
         });
-
-        //gtm tag
-        gtag('config', 'GTM-TC7B6XTB');
     </script>
 
             <!--  google tags ^^^-->
 
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="description" content="{{ seo_description }}">
+    <meta name="robots" content="{{ seo_robots }}">
+    <link rel="canonical" href="{{ seo_canonical }}">
+    <script type="application/ld+json">{{ seo_json_ld | safe }}</script>
     <!-- Meta Pixel Code -->
 <script>
 !function(f,b,e,v,n,t,s)
@@ -71,7 +54,7 @@ fbq('track', 'PageView');
 src="https://www.facebook.com/tr?id=1713880446802417&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
-      <title>Southern Utah TV Mounting | Expert TV Mounting Solutions - Book Now</title>
+      <title>{{ seo_title }}</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.7.0/animate.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -229,11 +212,19 @@ src="https://www.facebook.com/tr?id=1713880446802417&ev=PageView&noscript=1"
         <p class="footer-copy">Serving St. George, Washington, Ivins, Santa Clara, Hurricane &amp; surrounding areas</p>
     </footer>
 <script>
-  // Meta pixel: record a Contact when a phone (tel:) link is clicked
+  // Phone clicks: keep Meta Contact, and send a GA4 phone_call_click event.
   document.addEventListener('click', function (e) {
     var link = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
-    if (link && typeof fbq === 'function') {
+    if (!link) return;
+    if (typeof fbq === 'function') {
       fbq('track', 'Contact');
+    }
+    if (typeof gtag === 'function') {
+      gtag('event', 'phone_call_click', {
+        send_to: 'G-3W68VT76BQ',
+        phone_number: (link.getAttribute('href') || '').replace(/^tel:/, ''),
+        page_path: window.location.pathname
+      });
     }
   });
 </script>
