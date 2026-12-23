@@ -20,6 +20,16 @@
     sessionStorage.setItem('sutv_quote_converted', 'true');
   }
 
+  // GA4 lead conversion once per quote submission
+  if (typeof gtag === 'function' && !sessionStorage.getItem('sutv_ga4_lead_sent')) {
+    gtag('event', 'generate_lead', {
+      send_to: 'G-3W68VT76BQ',
+      lead_source: 'quote_request',
+      page_path: window.location.pathname
+    });
+    sessionStorage.setItem('sutv_ga4_lead_sent', 'true');
+  }
+
   // Meta pixel: fire Lead once per quote submission
   if (typeof fbq === 'function' && !sessionStorage.getItem('sutv_meta_lead_sent')) {
     var metaEventId = (window.crypto && crypto.randomUUID)

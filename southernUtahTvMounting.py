@@ -1,10 +1,195 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, Response, render_template, request, redirect, url_for
 import json
 import os
+from xml.sax.saxutils import escape
 
 app = Flask(__name__)
 
 REVIEWS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reviews.json")
+SITE_ORIGIN = "https://www.southernutahtvmounting.com"
+BUSINESS_PHONE = "+1-928-533-5549"
+
+# Canonical public marketing/service pages. thank-you and get-a-quote stay out.
+SITEMAP_PATHS = [
+    "/",
+    "/quote",
+    "/contact",
+    "/standard_service",
+    "/outdoor_service",
+    "/masonry_fireplace_service",
+    "/in_wall_concealment_service",
+    "/sound_bar_service",
+    "/alcove_service",
+    "/moterized_fireplace_service",
+    "/samsung_frame_install_service",
+    "/privacy-policy",
+    "/terms-of-service",
+]
+
+PAGE_SEO = {
+    "home": {
+        "path": "/",
+        "title": "TV Mounting in St. George, Washington & Hurricane, UT",
+        "description": (
+            "Professional TV mounting in St. George, Washington, and Hurricane, UT. "
+            "Samsung Frame TV installs, MantelMount fireplace mounts, and hidden wires. "
+            "Call (928) 533-5549."
+        ),
+    },
+    "quote": {
+        "path": "/quote",
+        "title": "Get a TV Mounting Quote | St. George & Southern Utah",
+        "description": (
+            "Request a free TV mounting quote for St. George, Washington, Hurricane, "
+            "and Washington County, UT. Frame TV, fireplace, and outdoor installs."
+        ),
+    },
+    "contact": {
+        "path": "/contact",
+        "title": "Contact Southern Utah TV Mounting | St. George, UT",
+        "description": (
+            "Contact Southern Utah TV Mounting for installs in St. George, Washington, "
+            "and Hurricane. Call (928) 533-5549 or send a quote request."
+        ),
+    },
+    "standard_service": {
+        "path": "/standard_service",
+        "title": "Standard TV Wall Mounting | St. George & Southern Utah",
+        "description": (
+            "Secure standard TV wall mounting in St. George, Washington, and Hurricane, UT. "
+            "Level installs on wood or metal studs starting at $150."
+        ),
+    },
+    "outdoor_service": {
+        "path": "/outdoor_service",
+        "title": "Outdoor TV Mounting in St. George & Southern Utah",
+        "description": (
+            "Outdoor TV mounting for patios and backyards in St. George, Washington, "
+            "and Hurricane, UT. Weather-ready hardware on stucco, brick, and siding."
+        ),
+    },
+    "masonry_fireplace_service": {
+        "path": "/masonry_fireplace_service",
+        "title": "Fireplace & Masonry TV Mounting | Southern Utah",
+        "description": (
+            "Fireplace TV mounting on brick, stone, and tile in St. George, Washington, "
+            "and Hurricane. MantelMount options available for a better viewing angle."
+        ),
+    },
+    "in_wall_concealment_service": {
+        "path": "/in_wall_concealment_service",
+        "title": "In-Wall TV Wire Concealment | St. George, UT",
+        "description": (
+            "Hide TV wires in the wall for a clean install in St. George, Washington, "
+            "and Hurricane, UT. In-wall cable routing and paintable raceways."
+        ),
+    },
+    "sound_bar_service": {
+        "path": "/sound_bar_service",
+        "title": "Soundbar Installation in St. George & Southern Utah",
+        "description": (
+            "Soundbar mounting below your TV in St. George, Washington, and Hurricane, UT. "
+            "Clean placement with hidden cables for streaming devices and consoles."
+        ),
+    },
+    "alcove_service": {
+        "path": "/alcove_service",
+        "title": "Custom TV Alcove Installation | Southern Utah",
+        "description": (
+            "Custom alcove and recessed TV installs in St. George, Washington, and "
+            "Hurricane, UT. We plan screen fit, depth, and a clean finished look."
+        ),
+    },
+    "moterized_fireplace_service": {
+        "path": "/moterized_fireplace_service",
+        "title": "MantelMount Fireplace TV Installation | Southern Utah",
+        "description": (
+            "Motorized MantelMount fireplace TV installation in St. George, Washington, "
+            "and Hurricane, UT. Lower the screen for viewing, then raise it after."
+        ),
+    },
+    "samsung_frame_install_service": {
+        "path": "/samsung_frame_install_service",
+        "title": "Samsung Frame TV Installation | St. George, UT",
+        "description": (
+            "Samsung Frame TV installation in St. George, Washington, and Hurricane, UT. "
+            "Slim Fit mounting, One Connect planning, and a gallery-clean finish."
+        ),
+    },
+    "privacy_policy": {
+        "path": "/privacy-policy",
+        "title": "Privacy Policy | Southern Utah TV Mounting",
+        "description": (
+            "Privacy policy for Southern Utah TV Mounting, serving St. George, "
+            "Washington, Hurricane, and Washington County, UT."
+        ),
+    },
+    "terms_of_service": {
+        "path": "/terms-of-service",
+        "title": "Terms of Service | Southern Utah TV Mounting",
+        "description": (
+            "Terms of service and SMS program details for Southern Utah TV Mounting "
+            "in St. George, Washington, and Hurricane, UT."
+        ),
+    },
+    "thank_you": {
+        "path": "/thank-you",
+        "title": "Quote Request Received | Southern Utah TV Mounting",
+        "description": (
+            "Thank you for contacting Southern Utah TV Mounting. We received your "
+            "quote request and will follow up shortly."
+        ),
+        "robots": "noindex, nofollow",
+    },
+    "services": {
+        "path": "/",
+        "title": "TV Mounting in St. George, Washington & Hurricane, UT",
+        "description": (
+            "Professional TV mounting in St. George, Washington, and Hurricane, UT. "
+            "Samsung Frame TV installs, MantelMount fireplace mounts, and hidden wires. "
+            "Call (928) 533-5549."
+        ),
+    },
+}
+
+DEFAULT_SEO = {
+    "path": "/",
+    "title": "TV Mounting in St. George, Washington & Hurricane, UT",
+    "description": (
+        "Professional TV mounting in St. George, Washington, and Hurricane, UT. "
+        "Samsung Frame TV installs, MantelMount fireplace mounts, and hidden wires."
+    ),
+}
+
+LOCAL_BUSINESS_SCHEMA = {
+    "@context": "https://schema.org",
+    "@type": "HomeAndConstructionBusiness",
+    "name": "Southern Utah TV Mounting",
+    "url": SITE_ORIGIN + "/",
+    "telephone": BUSINESS_PHONE,
+    "email": "samuel.teuscher@southernutahtvmounting.com",
+    "image": SITE_ORIGIN + "/static/assets/TVMountingLogo.png",
+    "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "2689 E Wake Forest LN",
+        "addressLocality": "St. George",
+        "addressRegion": "UT",
+        "postalCode": "84790",
+        "addressCountry": "US",
+    },
+    "areaServed": [
+        {"@type": "City", "name": "St. George"},
+        {"@type": "City", "name": "Washington"},
+        {"@type": "City", "name": "Hurricane"},
+        {"@type": "AdministrativeArea", "name": "Washington County, UT"},
+    ],
+    "priceRange": "$$",
+    "description": (
+        "Professional TV mounting, Samsung Frame TV installation, MantelMount "
+        "fireplace installs, and wire concealment in St. George, Washington, "
+        "Hurricane, and Washington County, UT."
+    ),
+}
 
 
 def load_reviews():
@@ -18,6 +203,12 @@ def load_reviews():
     return data if isinstance(data, list) else []
 
 
+def canonical_url(path):
+    if path == "/":
+        return SITE_ORIGIN + "/"
+    return SITE_ORIGIN + path
+
+
 import jobber_meta  # Jobber -> Meta Conversions API sync (see SETUP.md)
 jobber_meta.init_app(app)
 
@@ -27,8 +218,17 @@ JOBBER_QUOTE_URL = "https://clienthub.getjobber.com/hubs/3928b611-6db2-46b3-b59b
 
 
 @app.context_processor
-def inject_jobber_url():
-    return {"JOBBER_QUOTE_URL": JOBBER_QUOTE_URL}
+def inject_template_globals():
+    seo = PAGE_SEO.get(request.endpoint, DEFAULT_SEO)
+    path = seo.get("path", request.path if request.path != "/" else "/")
+    return {
+        "JOBBER_QUOTE_URL": JOBBER_QUOTE_URL,
+        "seo_title": seo["title"],
+        "seo_description": seo["description"],
+        "seo_canonical": canonical_url(path),
+        "seo_robots": seo.get("robots", "index, follow"),
+        "seo_json_ld": json.dumps(LOCAL_BUSINESS_SCHEMA, ensure_ascii=False),
+    }
 
 
 #base server site host app
@@ -53,6 +253,49 @@ def quote():
         return render_template('quote_success.html', name=name)
 
     return render_template('quote.html')
+
+
+@app.route("/get-a-quote", strict_slashes=False)
+def get_a_quote_redirect():
+    target = url_for("quote")
+    if request.query_string:
+        target = f"{target}?{request.query_string.decode()}"
+    return redirect(target, code=301)
+
+
+@app.route("/robots.txt")
+def robots_txt():
+    body = "\n".join([
+        "User-agent: *",
+        "Allow: /",
+        "Allow: /get-a-quote",
+        "Allow: /get-a-quote/",
+        "",
+        f"Sitemap: {SITE_ORIGIN}/sitemap.xml",
+        "",
+    ])
+    return Response(body, mimetype="text/plain")
+
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    urls = []
+    for path in SITEMAP_PATHS:
+        loc = escape(canonical_url(path))
+        urls.append(
+            "  <url>\n"
+            f"    <loc>{loc}</loc>\n"
+            "    <changefreq>weekly</changefreq>\n"
+            "  </url>"
+        )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(urls)
+        + "\n</urlset>\n"
+    )
+    return Response(xml, mimetype="application/xml")
+
 
 @app.route("/#services")
 def services():
