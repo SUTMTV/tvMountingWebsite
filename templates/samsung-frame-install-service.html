@@ -11,7 +11,10 @@
 
       <section class="two-column">
             <div class="image-side">
-                  <img src="{{ url_for('static', filename='assets/mainTvHanging.webp') }}" alt="Example of a professionally wall-mounted TV">
+                  <picture>
+                        <source type="image/webp" srcset="{{ url_for('static', filename='assets/frame-tv-stone-fireplace-480.webp') }} 480w, {{ url_for('static', filename='assets/frame-tv-stone-fireplace-800.webp') }} 800w, {{ url_for('static', filename='assets/frame-tv-stone-fireplace-1200.webp') }} 1200w" sizes="(max-width: 900px) 100vw, 480px">
+                        <img class="photo-frame-tv" src="{{ url_for('static', filename='assets/frame-tv-stone-fireplace-800.jpg') }}" srcset="{{ url_for('static', filename='assets/frame-tv-stone-fireplace-480.jpg') }} 480w, {{ url_for('static', filename='assets/frame-tv-stone-fireplace-800.jpg') }} 800w, {{ url_for('static', filename='assets/frame-tv-stone-fireplace-1200.jpg') }} 1200w" sizes="(max-width: 900px) 100vw, 480px" width="800" height="1067" alt="Samsung Frame TV with a wood-tone frame mounted above a stone fireplace" decoding="async">
+                  </picture>
             </div>
             <div class="text-side">
                   <h2>A clean, gallery-inspired installation</h2>

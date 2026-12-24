@@ -435,6 +435,12 @@ a {
     opacity: 1;
 }
 
+.hero-slide picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
 .hero-slide img {
     width: 100%;
     height: 100%;
@@ -442,6 +448,15 @@ a {
     object-position: center;
     transform: scale(1.04);
     transition: transform 6s ease-out;
+}
+
+/* Keep the TV in frame when a tall phone photo is cropped on a short hero */
+.hero-slide-frame-tv img {
+    object-position: center 46%;
+}
+
+.hero-slide-drywall-tv img {
+    object-position: center 32%;
 }
 
 .hero-slide.is-active img {
@@ -665,14 +680,33 @@ a {
     min-width: 0;
 }
 
+.image-side picture {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
 .image-side img {
     width: 100%;
     max-width: 480px;
+    height: auto;
     aspect-ratio: 4 / 3;
     object-fit: cover;
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     border: 1px solid var(--line-light);
+}
+
+.image-side img.photo-frame-tv {
+    object-position: center 46%;
+}
+
+.image-side img.photo-drywall-tv {
+    object-position: center 34%;
+}
+
+.image-side img.photo-fireplace-setup {
+    object-position: center 42%;
 }
 
 /* service pages: a pair of text columns gets a subtle panel treatment */
@@ -1280,7 +1314,14 @@ a {
 
     .image-side img {
         max-width: 100%;
+        height: auto;
         aspect-ratio: 16 / 10;
+    }
+
+    /* Tall install photos need a taller phone crop so the TV stays the subject */
+    .image-side img.photo-frame-tv,
+    .image-side img.photo-drywall-tv {
+        aspect-ratio: 4 / 5;
     }
 
     .services-overlay-list {
@@ -1387,6 +1428,7 @@ a {
     .hero-slide img {
         position: relative;
         object-fit: contain;
+        object-position: center;
     }
 
     /* side-by-side sections: keep each photo's own shape, capped so tall ones don't dominate */

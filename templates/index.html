@@ -10,14 +10,23 @@
                   <div class="hero-slide" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/GalleryFire.jpeg') }}')">
                         <img src="{{ url_for('static', filename='assets/GalleryFire.jpeg') }}" alt="TV installed on a fireplace wall">
                   </div>
-                  <div class="hero-slide" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/TVFireplace.jpg') }}')">
-                        <img src="{{ url_for('static', filename='assets/TVFireplace.jpg') }}" alt="Completed TV installation">
+                  <div class="hero-slide hero-slide-frame-tv" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/frame-tv-stone-fireplace-800.webp') }}')">
+                        <picture>
+                              <source type="image/webp" srcset="{{ url_for('static', filename='assets/frame-tv-stone-fireplace-480.webp') }} 480w, {{ url_for('static', filename='assets/frame-tv-stone-fireplace-800.webp') }} 800w, {{ url_for('static', filename='assets/frame-tv-stone-fireplace-1200.webp') }} 1200w, {{ url_for('static', filename='assets/frame-tv-stone-fireplace-1600.webp') }} 1600w" sizes="(max-width: 900px) 100vw, 50vw">
+                              <img src="{{ url_for('static', filename='assets/frame-tv-stone-fireplace-800.jpg') }}" srcset="{{ url_for('static', filename='assets/frame-tv-stone-fireplace-480.jpg') }} 480w, {{ url_for('static', filename='assets/frame-tv-stone-fireplace-800.jpg') }} 800w, {{ url_for('static', filename='assets/frame-tv-stone-fireplace-1200.jpg') }} 1200w, {{ url_for('static', filename='assets/frame-tv-stone-fireplace-1600.jpg') }} 1600w" sizes="(max-width: 900px) 100vw, 50vw" width="800" height="1067" alt="Samsung Frame TV with a wood-tone frame mounted above a stone fireplace" loading="lazy" decoding="async">
+                        </picture>
                   </div>
                   <div class="hero-slide" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/InWallConcealment.JPG') }}')">
                         <img src="{{ url_for('static', filename='assets/InWallConcealment.JPG') }}" alt="TV installation with concealed in-wall cables">
                   </div>
                   <div class="hero-slide" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/SoundBarInstall.jpg') }}')">
                         <img src="{{ url_for('static', filename='assets/SoundBarInstall.jpg') }}" alt="TV and soundbar installation">
+                  </div>
+                  <div class="hero-slide hero-slide-drywall-tv" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/large-tv-drywall-800.webp') }}')">
+                        <picture>
+                              <source type="image/webp" srcset="{{ url_for('static', filename='assets/large-tv-drywall-480.webp') }} 480w, {{ url_for('static', filename='assets/large-tv-drywall-800.webp') }} 800w, {{ url_for('static', filename='assets/large-tv-drywall-1200.webp') }} 1200w, {{ url_for('static', filename='assets/large-tv-drywall-1600.webp') }} 1600w" sizes="(max-width: 900px) 100vw, 50vw">
+                              <img src="{{ url_for('static', filename='assets/large-tv-drywall-800.jpg') }}" srcset="{{ url_for('static', filename='assets/large-tv-drywall-480.jpg') }} 480w, {{ url_for('static', filename='assets/large-tv-drywall-800.jpg') }} 800w, {{ url_for('static', filename='assets/large-tv-drywall-1200.jpg') }} 1200w, {{ url_for('static', filename='assets/large-tv-drywall-1600.jpg') }} 1600w" sizes="(max-width: 900px) 100vw, 50vw" width="800" height="1067" alt="Large TV mounted on a plain drywall wall above a wood floor" loading="lazy" decoding="async">
+                        </picture>
                   </div>
                   <div class="hero-slide" aria-hidden="true" style="--slide-bg: url('{{ url_for('static', filename='assets/AlcoveCustom.jpeg') }}')">
                         <img src="{{ url_for('static', filename='assets/AlcoveCustom.jpeg') }}" alt="TV mounted in a custom alcove">
@@ -38,8 +47,9 @@
                         <button class="hero-indicator" type="button" aria-label="Show photo 5" aria-pressed="false" data-hero-slide="4"></button>
                         <button class="hero-indicator" type="button" aria-label="Show photo 6" aria-pressed="false" data-hero-slide="5"></button>
                         <button class="hero-indicator" type="button" aria-label="Show photo 7" aria-pressed="false" data-hero-slide="6"></button>
+                        <button class="hero-indicator" type="button" aria-label="Show photo 8" aria-pressed="false" data-hero-slide="7"></button>
                   </div>
-                  <span class="hero-counter" aria-hidden="true" data-hero-total>07</span>
+                  <span class="hero-counter" aria-hidden="true" data-hero-total>08</span>
                   <button class="hero-arrow" type="button" aria-label="Next photo" data-hero-next><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
             </div>
       </div>
