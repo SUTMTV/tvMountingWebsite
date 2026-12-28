@@ -2,20 +2,24 @@
 
 {% block content %}
 <div id="content-container" >
-    <div id="quote-container" class="animated fadeIn">
-        <div class="quote-header">
-            <h1>Get a Fast, Free Quote</h1>
-            <p>Tell us about your project and we’ll get back to you within 24 hours with an exact price.</p>
+    <div class="quote-layout">
+        <div id="quote-container" class="animated fadeIn">
+            <div class="quote-header">
+                <h1>Get a Fast, Free Quote</h1>
+                <p>Tell us about your project and we’ll get back to you within 24 hours with an exact price.</p>
+            </div>
+            <div style="text-align: center; padding: 24px 0;">
+                <a href="{{ JOBBER_QUOTE_URL }}"
+                   class="btn_one submit-quote-btn"
+                   >
+                    Get A Quote
+                </a>
+            </div>
         </div>
-<div style="text-align: center; padding: 24px 0;">
-            <a href="{{ JOBBER_QUOTE_URL }}"
-               class="btn_one submit-quote-btn"
-               >
-                Get A Quote
-            </a>
-        </div>
+        <figure class="quote-trust">
+            <img src="{{ url_for('static', filename='assets/quote-trust-install.jpg') }}" width="1400" height="1867" alt="Wall-mounted TV and soundbar above a media console in a Southern Utah home" loading="lazy" decoding="async">
+            <figcaption>Recent Southern Utah TV and soundbar install</figcaption>
+        </figure>
     </div>
 </div>
 {% endblock %}
-       
-

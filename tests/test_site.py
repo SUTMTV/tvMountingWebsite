@@ -159,6 +159,62 @@ def test_speaker_installation_page_and_quote_routing(client):
     assert 'href="/speaker-installation"' in home
 
 
+NEW_ASSET_PATHS = [
+    "/static/assets/alcove-fireplace.jpg",
+    "/static/assets/concealment-loop-poster.jpg",
+    "/static/assets/concealment-loop.mp4",
+    "/static/assets/frame-tv-art.jpg",
+    "/static/assets/living-room-install.jpg",
+    "/static/assets/mantelmount-loop-poster.jpg",
+    "/static/assets/mantelmount-loop.mp4",
+    "/static/assets/media-wall-fireplace.jpg",
+    "/static/assets/media-wall-floating.jpg",
+    "/static/assets/media-wall-slat.jpg",
+    "/static/assets/quote-trust-install.jpg",
+    "/static/assets/soundbar-console.jpg",
+    "/static/assets/speaker-patio.jpg",
+    "/static/assets/speaker-surround.jpg",
+    "/static/assets/standard-mount-clean.jpg",
+]
+
+PAGE_ASSET_MARKERS = {
+    "/": ["living-room-install.jpg", "SoundBarInstall.jpg", "InWallConcealment.JPG"],
+    "/media-walls": ["media-wall-slat.jpg", "media-wall-floating.jpg", "media-wall-fireplace.jpg", "Design Concept"],
+    "/speaker-installation": ["speaker-surround.jpg", "speaker-patio.jpg", "soundbar-console.jpg", "Design Concept"],
+    "/moterized_fireplace_service": ["mantelmount-loop.mp4", "mantelmount-loop-poster.jpg"],
+    "/in_wall_concealment_service": ["concealment-loop.mp4", "concealment-loop-poster.jpg", "InWallConcealment.JPG"],
+    "/alcove_service": ["alcove-fireplace.jpg"],
+    "/samsung_frame_install_service": ["frame-tv-art.jpg"],
+    "/sound_bar_service": ["soundbar-console.jpg", "SoundBarInstall.jpg"],
+    "/standard_service": ["standard-mount-clean.jpg"],
+    "/quote": ["quote-trust-install.jpg", JOBBER_QUOTE_URL],
+}
+
+
+def test_new_upgrade_assets_and_pages_render(client):
+    for asset in NEW_ASSET_PATHS:
+        response = client.get(asset)
+        assert response.status_code == 200, asset
+        assert response.data, asset
+    for path, markers in PAGE_ASSET_MARKERS.items():
+        response = client.get(path)
+        html = response.get_data(as_text=True)
+        assert response.status_code == 200, path
+        assert "TVFireplace.jpg" not in html, path
+        for marker in markers:
+            assert marker in html, (path, marker)
+    media = client.get("/media-walls").get_data(as_text=True)
+    speaker = client.get("/speaker-installation").get_data(as_text=True)
+    quote = client.get("/quote").get_data(as_text=True)
+    assert JOBBER_MEDIA_WALL_QUOTE_URL in media
+    assert JOBBER_SPEAKER_QUOTE_URL in speaker
+    assert JOBBER_QUOTE_URL in quote
+    assert "SoundBarInstall.jpg" in media
+    assert "InWallConcealment.JPG" in media
+    assert "SoundBarInstall.jpg" in speaker
+    assert "InWallConcealment.JPG" in speaker
+
+
 def test_call_conversion_snippet_sitewide(client):
     for path in ["/", "/contact", "/thank-you"]:
         html = client.get(path).get_data(as_text=True)
