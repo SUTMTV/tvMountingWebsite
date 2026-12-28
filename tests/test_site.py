@@ -1,6 +1,6 @@
 import re
 import pytest
-from southernUtahTvMounting import app, JOBBER_QUOTE_URL
+from southernUtahTvMounting import app, JOBBER_MEDIA_WALL_QUOTE_URL, JOBBER_QUOTE_URL
 
 CONVERSION = "AW-17916285260/tPQfCJymy_sbEMyik99C"
 
@@ -49,7 +49,21 @@ def test_media_walls_page_lists_lite_packages_without_rejected_photo(client):
     assert "Starting at $5,223" in html
     assert "Early-Bird Launch Offer" in html
     assert "$400 off labor" in html
-    assert 'href="/quote"' in html
+    assert JOBBER_MEDIA_WALL_QUOTE_URL in html
+    assert "work_request_embed_snippet.js" not in html
+    assert "embedded_work_request_form" not in html
+    assert 'href="/quote"' not in html
+    media_wall_quote_labels = [
+        "Get a Media Wall Quote",
+        "Claim the Early-Bird Offer",
+        "Request a Quote",
+    ]
+    for label in media_wall_quote_labels:
+        assert label in html, label
+    for tag in re.findall(r"<a [^>]*>", html):
+        if JOBBER_MEDIA_WALL_QUOTE_URL in tag:
+            assert "_blank" not in tag, tag
+    assert html.count(JOBBER_MEDIA_WALL_QUOTE_URL) >= 6
     assert "(928) 533-5549" in html
     assert "TVFireplace.jpg" not in html
     assert "SoundBarInstall.jpg" in html
@@ -61,9 +75,22 @@ def test_quote_buttons_use_hosted_form_same_tab(client):
     for path in ["/", "/contact", "/quote", "/standard_service", "/sound_bar_service"]:
         html = client.get(path).get_data(as_text=True)
         assert JOBBER_QUOTE_URL in html, path
+        assert JOBBER_MEDIA_WALL_QUOTE_URL not in html, path
         for tag in re.findall(r"<a [^>]*>", html):
             if JOBBER_QUOTE_URL in tag:
                 assert "_blank" not in tag, (path, tag)
+
+
+def test_header_quote_flow_stays_on_tv_mounting_form(client):
+    for path in ["/", "/media-walls", "/contact", "/quote"]:
+        html = client.get(path).get_data(as_text=True)
+        assert JOBBER_QUOTE_URL in html, path
+    contact = client.get("/contact").get_data(as_text=True)
+    quote = client.get("/quote").get_data(as_text=True)
+    assert 'href="/quote"' in contact
+    assert JOBBER_MEDIA_WALL_QUOTE_URL not in contact
+    assert JOBBER_QUOTE_URL in quote
+    assert JOBBER_MEDIA_WALL_QUOTE_URL not in quote
 
 
 def test_call_conversion_snippet_sitewide(client):
