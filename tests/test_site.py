@@ -63,7 +63,8 @@ def test_media_walls_page_lists_lite_packages_without_rejected_photo(client):
     for tag in re.findall(r"<a [^>]*>", html):
         if JOBBER_MEDIA_WALL_QUOTE_URL in tag:
             assert "_blank" not in tag, tag
-    assert html.count(JOBBER_MEDIA_WALL_QUOTE_URL) >= 6
+    assert "1419473" not in html
+    assert html.count(JOBBER_MEDIA_WALL_QUOTE_URL) >= 8
     assert "(928) 533-5549" in html
     assert "TVFireplace.jpg" not in html
     assert "SoundBarInstall.jpg" in html
@@ -82,15 +83,33 @@ def test_quote_buttons_use_hosted_form_same_tab(client):
 
 
 def test_header_quote_flow_stays_on_tv_mounting_form(client):
-    for path in ["/", "/media-walls", "/contact", "/quote"]:
-        html = client.get(path).get_data(as_text=True)
+    for path in ["/", "/contact", "/quote"]:
+        response = client.get(path)
+        html = response.get_data(as_text=True)
+        assert response.status_code == 200, path
         assert JOBBER_QUOTE_URL in html, path
+        assert "1419473" in html, path
+        assert JOBBER_MEDIA_WALL_QUOTE_URL not in html, path
+        assert "5479468" not in html, path
     contact = client.get("/contact").get_data(as_text=True)
     quote = client.get("/quote").get_data(as_text=True)
     assert 'href="/quote"' in contact
-    assert JOBBER_MEDIA_WALL_QUOTE_URL not in contact
     assert JOBBER_QUOTE_URL in quote
-    assert JOBBER_MEDIA_WALL_QUOTE_URL not in quote
+
+
+def test_media_walls_header_and_body_use_media_wall_form_only(client):
+    response = client.get("/media-walls")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "1419473" not in html
+    assert JOBBER_QUOTE_URL not in html
+    assert JOBBER_MEDIA_WALL_QUOTE_URL in html
+    quote_hrefs = re.findall(r'<a [^>]*href="([^"]+)"', html)
+    jobber_hrefs = [href for href in quote_hrefs if "getjobber.com" in href or href == "/quote"]
+    assert jobber_hrefs
+    assert all(href == JOBBER_MEDIA_WALL_QUOTE_URL for href in jobber_hrefs)
+    assert 'class="btn_one btn-primary" href="' + JOBBER_MEDIA_WALL_QUOTE_URL + '"' in html
+    assert 'class="services-overlay-quote" href="' + JOBBER_MEDIA_WALL_QUOTE_URL + '"' in html
 
 
 def test_call_conversion_snippet_sitewide(client):
