@@ -17,6 +17,7 @@ PUBLIC_PAGES = [
     "/alcove_service",
     "/moterized_fireplace_service",
     "/samsung_frame_install_service",
+    "/media-walls",
     "/privacy-policy",
     "/terms-of-service",
 ]
@@ -90,6 +91,18 @@ def test_public_pages_have_local_seo_tags(client, path):
     assert schema["telephone"] == "+1-928-533-5549"
     area_names = {item["name"] for item in schema["areaServed"]}
     assert {"St. George", "Washington", "Hurricane", "Washington County, UT"} <= area_names
+
+
+def test_media_walls_is_in_sitemap_and_has_local_seo(client):
+    html = client.get("/media-walls").get_data(as_text=True)
+    assert client.get("/media-walls").status_code == 200
+    assert "<title>Custom Media Walls in St. George, UT</title>" in html
+    assert "wood slat accent TV walls" in html
+    assert "floating media consoles" in html
+    sitemap = client.get("/sitemap.xml").get_data(as_text=True)
+    assert "https://www.southernutahtvmounting.com/media-walls" in sitemap
+    home = client.get("/").get_data(as_text=True)
+    assert 'href="/media-walls"' in home
 
 
 def test_homepage_title_and_description_are_localized(client):

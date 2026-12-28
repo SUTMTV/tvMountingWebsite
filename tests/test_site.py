@@ -28,6 +28,35 @@ def test_conversion_only_on_thank_you(client):
         assert CONVERSION not in r.get_data(as_text=True), path
 
 
+def test_contact_page_sends_visitors_to_tracked_quote_flow(client):
+    html = client.get("/contact").get_data(as_text=True)
+    assert "work_request_embed_snippet.js" not in html
+    assert "embedded_work_request_form" not in html
+    assert 'href="/quote"' in html
+    assert "(928) 533-5549" in html
+    assert "samuel.teuscher@southernutahtvmounting.com" in html
+    assert "St. George" in html
+
+
+def test_media_walls_page_lists_lite_packages_without_rejected_photo(client):
+    html = client.get("/media-walls").get_data(as_text=True)
+    assert client.get("/media-walls").status_code == 200
+    assert "Signature Slat Accent Wall" in html
+    assert "Starting at $2,719" in html
+    assert "Designer Floating Media Wall" in html
+    assert "Starting at $3,967" in html
+    assert "Fireplace Media Wall Showcase" in html
+    assert "Starting at $5,223" in html
+    assert "Early-Bird Launch Offer" in html
+    assert "$400 off labor" in html
+    assert 'href="/quote"' in html
+    assert "(928) 533-5549" in html
+    assert "TVFireplace.jpg" not in html
+    assert "SoundBarInstall.jpg" in html
+    assert "InWallConcealment.JPG" in html
+    assert "licensed Utah electrician" in html
+
+
 def test_quote_buttons_use_hosted_form_same_tab(client):
     for path in ["/", "/contact", "/quote", "/standard_service", "/sound_bar_service"]:
         html = client.get(path).get_data(as_text=True)
