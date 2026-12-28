@@ -232,9 +232,15 @@ JOBBER_MEDIA_WALL_QUOTE_URL = "https://clienthub.getjobber.com/hubs/3928b611-6db
 def inject_template_globals():
     seo = PAGE_SEO.get(request.endpoint, DEFAULT_SEO)
     path = seo.get("path", request.path if request.path != "/" else "/")
+    header_quote_url = (
+        JOBBER_MEDIA_WALL_QUOTE_URL
+        if request.endpoint == "media_walls" or request.path.rstrip("/") == "/media-walls"
+        else JOBBER_QUOTE_URL
+    )
     return {
         "JOBBER_QUOTE_URL": JOBBER_QUOTE_URL,
         "JOBBER_MEDIA_WALL_QUOTE_URL": JOBBER_MEDIA_WALL_QUOTE_URL,
+        "HEADER_QUOTE_URL": header_quote_url,
         "seo_title": seo["title"],
         "seo_description": seo["description"],
         "seo_canonical": canonical_url(path),
