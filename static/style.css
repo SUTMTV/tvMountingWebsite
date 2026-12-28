@@ -74,9 +74,14 @@ p {
     margin: 0 0 1rem;
 }
 
-img {
+img,
+video {
     display: block;
     max-width: 100%;
+    height: auto;
+    object-fit: contain;
+    object-position: center;
+    image-orientation: from-image;
 }
 
 a {
@@ -204,6 +209,7 @@ a {
     max-height: 104px;
     max-width: min(100%, 280px);
     margin: 0 auto;
+    object-fit: contain;
 }
 
 #links {
@@ -441,13 +447,22 @@ a {
     height: 100%;
 }
 
+/* Whole photo stays visible; a blurred copy fills the frame so nothing is cropped or stretched. */
+.hero-slide::before {
+    content: "";
+    position: absolute;
+    inset: -40px;
+    background: var(--slide-bg) center / cover no-repeat;
+    filter: blur(28px) brightness(0.55) saturate(1.2);
+}
+
 .hero-slide img {
+    position: relative;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     object-position: center;
-    transform: scale(1.04);
-    transition: transform 6s ease-out;
+    transform: none;
 }
 
 /* Keep the TV in frame when a tall phone photo is cropped on a short hero */
@@ -460,7 +475,7 @@ a {
 }
 
 .hero-slide.is-active img {
-    transform: scale(1);
+    transform: none;
 }
 
 /* Frosted control pill: ‹  01 ▬ — — — — —  07  › */
@@ -741,12 +756,25 @@ a {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center;
 }
 
 .package-visual,
 .service-visual,
 .hero-preview {
     aspect-ratio: 16 / 9;
+}
+
+.service-visual.service-visual-photo {
+    aspect-ratio: 4 / 3;
+}
+
+.service-visual.service-visual-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    background: #0d1528;
 }
 
 .concept-badge {
@@ -779,7 +807,10 @@ a {
 }
 
 .showcase-photo img {
-    aspect-ratio: 4 / 3;
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+    object-fit: contain;
 }
 
 .video-showcase {
@@ -793,19 +824,26 @@ a {
     width: 100%;
     height: auto;
     aspect-ratio: 16 / 9;
-    object-fit: cover;
+    object-fit: contain;
+    object-position: center;
     border-radius: var(--radius);
     background: #0d1528;
     box-shadow: var(--shadow);
 }
 
 .video-showcase-portrait {
-    max-width: 320px;
+    width: min(100%, 360px);
+    max-width: 360px;
 }
 
 .video-showcase-portrait video {
-    aspect-ratio: 9 / 16;
-    object-fit: cover;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: min(78vh, 640px);
+    aspect-ratio: 960 / 1706;
+    object-fit: contain;
+    margin-inline: auto;
 }
 
 .quote-layout {
@@ -827,9 +865,13 @@ a {
 }
 
 .quote-trust img {
+    width: 100%;
+    height: auto;
     aspect-ratio: 3 / 4;
+    object-fit: contain;
     border-radius: var(--radius);
     box-shadow: var(--shadow);
+    background: #0d1528;
 }
 
 .quote-trust figcaption {
@@ -844,9 +886,17 @@ a {
         grid-template-columns: minmax(0, 1fr);
     }
 
+    .quote-trust {
+        width: min(100%, 420px);
+        margin-inline: auto;
+    }
+
     .quote-trust img {
-        max-height: 420px;
-        aspect-ratio: 4 / 3;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        aspect-ratio: 3 / 4;
+        object-fit: contain;
     }
 }
 
@@ -944,14 +994,18 @@ a {
 }
 
 .image-side img {
-    width: 100%;
-    max-width: 480px;
+    width: auto;
+    max-width: min(100%, 480px);
     height: auto;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
+    max-height: min(80vh, 640px);
+    aspect-ratio: auto;
+    object-fit: contain;
+    object-position: center;
+    margin-inline: auto;
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     border: 1px solid var(--line-light);
+    background: #0d1528;
 }
 
 .image-side img.photo-frame-tv {
@@ -975,7 +1029,10 @@ a {
 .image-side .package-visual img,
 .image-side .showcase-photo img {
     max-width: none;
+    width: 100%;
+    height: 100%;
     aspect-ratio: 16 / 9;
+    object-fit: cover;
 }
 
 /* service pages: a pair of text columns gets a subtle panel treatment */
@@ -1352,6 +1409,8 @@ a {
     background: var(--navy-deep);
     color: var(--muted-light);
     line-height: 1.75;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .privacy-policy > br {
@@ -1390,6 +1449,8 @@ a {
     border-radius: var(--radius-sm);
     background: rgba(255, 255, 255, 0.05);
     font-style: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .privacy-policy a {
@@ -1582,19 +1643,57 @@ a {
     }
 
     .image-side img {
+        width: auto;
         max-width: 100%;
         height: auto;
-        aspect-ratio: 16 / 10;
-    }
-
-    /* Tall install photos need a taller phone crop so the TV stays the subject */
-    .image-side img.photo-frame-tv,
-    .image-side img.photo-drywall-tv {
-        aspect-ratio: 4 / 5;
+        max-height: min(78vh, 560px);
+        aspect-ratio: auto;
+        object-fit: contain;
     }
 
     .services-overlay-list {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .two-column,
+    .quote-layout,
+    .reasons,
+    .services-grid,
+    .services-section .services-grid,
+    .quote-form .form-group-row,
+    .services-overlay-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cta-row {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .cta-row .btn_one,
+    .hero-copy .btn_one,
+    .text-side .btn_one,
+    .launch-callout .btn_one,
+    .home-services-cta .btn_one {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .hero-copy,
+    .launch-callout,
+    .text-side {
+        overflow-wrap: anywhere;
+    }
+
+    #portfolio .hero-copy h1,
+    #portfolio .hero-copy h2,
+    .text-side h1,
+    .text-side h2 {
+        font-size: clamp(1.45rem, 6.4vw, 2rem);
+        line-height: 1.25;
     }
 }
 
@@ -1614,9 +1713,14 @@ a {
     }
 
     #links .btn_one {
-        padding: 0.5rem 0.95rem;
-        font-size: 0.85rem;
-        min-height: 40px;
+        padding: 0.6rem 1rem;
+        font-size: 0.9rem;
+        min-height: 44px;
+    }
+
+    .hero-arrow {
+        width: 44px;
+        height: 44px;
     }
 
     #middle {
@@ -1682,25 +1786,8 @@ a {
 }
 
 /* ------------------------------------------------------------ desktop photo framing
-   Most photos are tall phone shots. On wide screens "cover" cropped off their tops and
-   bottoms, so on desktop show each whole photo instead. Mobile keeps the full-bleed look. */
+   Keep each photo's own shape on wide screens so tall phone shots are not cropped. */
 @media (min-width: 901px) {
-    /* hero: whole photo in the middle, a blurred copy of it fills the sides */
-    .hero-slide::before {
-        content: "";
-        position: absolute;
-        inset: -40px;
-        background: var(--slide-bg) center / cover no-repeat;
-        filter: blur(28px) brightness(0.55) saturate(1.2);
-    }
-
-    .hero-slide img {
-        position: relative;
-        object-fit: contain;
-        object-position: center;
-    }
-
-    /* side-by-side sections: keep each photo's own shape, capped so tall ones don't dominate */
     .image-side {
         align-items: center;
     }
