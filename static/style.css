@@ -739,41 +739,44 @@ a {
 }
 
 .package-visual,
-.service-visual {
+.service-visual,
+.hero-preview,
+.showcase-photo {
     position: relative;
     overflow: hidden;
     margin: 0 0 1rem;
     border-radius: var(--radius-sm);
     background: #d9d3c5;
+    width: 100%;
+    max-width: 100%;
+    height: auto !important;
+    min-height: 0;
+    aspect-ratio: auto !important;
+    align-items: flex-start;
+    align-self: flex-start;
 }
 
 .package-visual img,
 .service-visual img,
 .hero-preview img,
 .showcase-photo img,
-.quote-trust img {
+.quote-trust img,
+.media-wall-hero-img,
+.speaker-visual img,
+.service-photo img,
+.quote-trust-photo img {
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    max-width: 100%;
+    height: auto !important;
+    min-height: 0;
+    aspect-ratio: auto !important;
+    object-fit: contain;
     object-position: center;
-}
-
-.package-visual,
-.service-visual,
-.hero-preview {
-    aspect-ratio: 16 / 9;
-}
-
-.service-visual.service-visual-photo {
-    aspect-ratio: 4 / 3;
+    align-self: flex-start;
 }
 
 .service-visual.service-visual-photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: center;
     background: #0d1528;
 }
 
@@ -800,21 +803,15 @@ a {
 }
 
 .showcase-photo {
-    position: relative;
-    overflow: hidden;
     border-radius: var(--radius);
     box-shadow: var(--shadow);
 }
 
-.showcase-photo img {
-    width: 100%;
-    height: auto;
-    aspect-ratio: auto;
-    object-fit: contain;
-}
-
 .video-showcase {
+    width: 100%;
     max-width: 860px;
+    height: auto;
+    overflow: hidden;
     margin-left: auto;
     margin-right: auto;
 }
@@ -822,8 +819,9 @@ a {
 .video-showcase video {
     display: block;
     width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
+    max-width: 100%;
+    height: auto !important;
+    aspect-ratio: auto !important;
     object-fit: contain;
     object-position: center;
     border-radius: var(--radius);
@@ -834,14 +832,15 @@ a {
 .video-showcase-portrait {
     width: min(100%, 360px);
     max-width: 360px;
+    margin: 0 auto;
 }
 
 .video-showcase-portrait video {
-    width: auto;
+    width: 100%;
     max-width: 100%;
-    height: auto;
-    max-height: min(78vh, 640px);
-    aspect-ratio: 960 / 1706;
+    height: auto !important;
+    max-height: none;
+    aspect-ratio: auto !important;
     object-fit: contain;
     margin-inline: auto;
 }
@@ -864,11 +863,21 @@ a {
     margin: 0;
 }
 
+.quote-trust {
+    width: 100%;
+    max-width: 100%;
+    height: auto !important;
+    aspect-ratio: auto !important;
+    align-self: flex-start;
+}
+
 .quote-trust img {
     width: 100%;
-    height: auto;
-    aspect-ratio: 3 / 4;
+    max-width: 100%;
+    height: auto !important;
+    aspect-ratio: auto !important;
     object-fit: contain;
+    align-self: flex-start;
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     background: #0d1528;
@@ -893,9 +902,9 @@ a {
 
     .quote-trust img {
         width: 100%;
-        height: auto;
+        height: auto !important;
         max-height: none;
-        aspect-ratio: 3 / 4;
+        aspect-ratio: auto !important;
         object-fit: contain;
     }
 }
@@ -984,7 +993,9 @@ a {
 .image-side {
     display: flex;
     justify-content: center;
+    align-items: flex-start;
     min-width: 0;
+    height: auto;
 }
 
 .image-side picture {
@@ -994,13 +1005,15 @@ a {
 }
 
 .image-side img {
+    display: block;
     width: auto;
     max-width: min(100%, 480px);
-    height: auto;
+    height: auto !important;
     max-height: min(80vh, 640px);
-    aspect-ratio: auto;
+    aspect-ratio: auto !important;
     object-fit: contain;
     object-position: center;
+    align-self: flex-start;
     margin-inline: auto;
     border-radius: var(--radius);
     box-shadow: var(--shadow);
@@ -1028,11 +1041,13 @@ a {
 
 .image-side .package-visual img,
 .image-side .showcase-photo img {
-    max-width: none;
+    display: block;
+    max-width: 100%;
     width: 100%;
-    height: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
+    height: auto !important;
+    aspect-ratio: auto !important;
+    object-fit: contain;
+    align-self: flex-start;
 }
 
 /* service pages: a pair of text columns gets a subtle panel treatment */
@@ -1131,6 +1146,7 @@ a {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    height: auto;
     padding: 1.75rem;
     border: 1px solid var(--line-dark);
     border-radius: var(--radius);
@@ -1143,6 +1159,13 @@ a {
 .service-card:hover {
     transform: translateY(-4px);
     box-shadow: var(--shadow);
+}
+
+.service-card .package-visual,
+.service-card .service-visual,
+.service-card .showcase-photo {
+    width: 100%;
+    align-self: stretch;
 }
 
 .service-card h3 {
@@ -1645,10 +1668,11 @@ a {
     .image-side img {
         width: auto;
         max-width: 100%;
-        height: auto;
+        height: auto !important;
         max-height: min(78vh, 560px);
-        aspect-ratio: auto;
+        aspect-ratio: auto !important;
         object-fit: contain;
+        align-self: flex-start;
     }
 
     .services-overlay-list {
@@ -1794,10 +1818,11 @@ a {
 
     .image-side img {
         width: auto;
-        height: auto;
+        height: auto !important;
         max-width: 100%;
         max-height: 560px;
-        aspect-ratio: auto;
+        aspect-ratio: auto !important;
         object-fit: contain;
+        align-self: flex-start;
     }
 }
