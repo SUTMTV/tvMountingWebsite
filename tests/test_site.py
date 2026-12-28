@@ -1,6 +1,11 @@
 import re
 import pytest
-from southernUtahTvMounting import app, JOBBER_MEDIA_WALL_QUOTE_URL, JOBBER_QUOTE_URL
+from southernUtahTvMounting import (
+    app,
+    JOBBER_MEDIA_WALL_QUOTE_URL,
+    JOBBER_QUOTE_URL,
+    JOBBER_SPEAKER_QUOTE_URL,
+)
 
 CONVERSION = "AW-17916285260/tPQfCJymy_sbEMyik99C"
 
@@ -64,6 +69,7 @@ def test_media_walls_page_lists_lite_packages_without_rejected_photo(client):
         if JOBBER_MEDIA_WALL_QUOTE_URL in tag:
             assert "_blank" not in tag, tag
     assert "1419473" not in html
+    assert "5479544" not in html
     assert html.count(JOBBER_MEDIA_WALL_QUOTE_URL) >= 8
     assert "(928) 533-5549" in html
     assert "TVFireplace.jpg" not in html
@@ -77,6 +83,7 @@ def test_quote_buttons_use_hosted_form_same_tab(client):
         html = client.get(path).get_data(as_text=True)
         assert JOBBER_QUOTE_URL in html, path
         assert JOBBER_MEDIA_WALL_QUOTE_URL not in html, path
+        assert JOBBER_SPEAKER_QUOTE_URL not in html, path
         for tag in re.findall(r"<a [^>]*>", html):
             if JOBBER_QUOTE_URL in tag:
                 assert "_blank" not in tag, (path, tag)
@@ -91,6 +98,8 @@ def test_header_quote_flow_stays_on_tv_mounting_form(client):
         assert "1419473" in html, path
         assert JOBBER_MEDIA_WALL_QUOTE_URL not in html, path
         assert "5479468" not in html, path
+        assert JOBBER_SPEAKER_QUOTE_URL not in html, path
+        assert "5479544" not in html, path
     contact = client.get("/contact").get_data(as_text=True)
     quote = client.get("/quote").get_data(as_text=True)
     assert 'href="/quote"' in contact
@@ -110,6 +119,44 @@ def test_media_walls_header_and_body_use_media_wall_form_only(client):
     assert all(href == JOBBER_MEDIA_WALL_QUOTE_URL for href in jobber_hrefs)
     assert 'class="btn_one btn-primary" href="' + JOBBER_MEDIA_WALL_QUOTE_URL + '"' in html
     assert 'class="services-overlay-quote" href="' + JOBBER_MEDIA_WALL_QUOTE_URL + '"' in html
+    assert "5479544" not in html
+    assert JOBBER_SPEAKER_QUOTE_URL not in html
+
+
+def test_speaker_installation_page_and_quote_routing(client):
+    response = client.get("/speaker-installation")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "1419473" not in html
+    assert "5479468" not in html
+    assert JOBBER_QUOTE_URL not in html
+    assert JOBBER_MEDIA_WALL_QUOTE_URL not in html
+    assert JOBBER_SPEAKER_QUOTE_URL in html
+    quote_hrefs = re.findall(r'<a [^>]*href="([^"]+)"', html)
+    jobber_hrefs = [href for href in quote_hrefs if "getjobber.com" in href or href == "/quote"]
+    assert jobber_hrefs
+    assert all(href == JOBBER_SPEAKER_QUOTE_URL for href in jobber_hrefs)
+    assert 'class="btn_one btn-primary" href="' + JOBBER_SPEAKER_QUOTE_URL + '"' in html
+    assert 'class="services-overlay-quote" href="' + JOBBER_SPEAKER_QUOTE_URL + '"' in html
+    for anchor in ["services-heading", "packages-heading", "process-heading", "speaker-cta-heading"]:
+        assert f'id="{anchor}"' in html, anchor
+    assert "Soundbar Mounting" in html
+    assert "5.1 / 7.1 Surround Sound Systems" in html
+    assert "In-Ceiling &amp; In-Wall Speakers" in html
+    assert "Outdoor &amp; Patio Speakers" in html
+    assert "Sonos" in html
+    assert "Starting at $525" in html
+    assert "Starting at $1,049" in html
+    assert "no car audio" in html
+    assert "(928) 533-5549" in html
+    assert "TVFireplace.jpg" not in html
+    assert "SoundBarInstall.jpg" in html
+    assert "InWallConcealment.JPG" in html
+    assert "work_request_embed_snippet.js" not in html
+    sitemap = client.get("/sitemap.xml").get_data(as_text=True)
+    assert "https://www.southernutahtvmounting.com/speaker-installation" in sitemap
+    home = client.get("/").get_data(as_text=True)
+    assert 'href="/speaker-installation"' in home
 
 
 def test_call_conversion_snippet_sitewide(client):

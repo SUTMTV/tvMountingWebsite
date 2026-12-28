@@ -23,6 +23,7 @@ SITEMAP_PATHS = [
     "/moterized_fireplace_service",
     "/samsung_frame_install_service",
     "/media-walls",
+    "/speaker-installation",
     "/privacy-policy",
     "/terms-of-service",
 ]
@@ -123,6 +124,15 @@ PAGE_SEO = {
         "description": (
             "Custom media walls in St. George and Southern Utah: wood slat accent TV walls, "
             "floating media consoles, and fireplace media wall packages. Call (928) 533-5549."
+        ),
+    },
+    "speaker_installation": {
+        "path": "/speaker-installation",
+        "title": "Speaker Installation in St. George, UT | Surround Sound & Sonos",
+        "description": (
+            "Speaker installation in St. George and Southern Utah: surround sound, soundbar mounting, "
+            "in-ceiling and in-wall speakers, outdoor patio speakers, and Sonos home audio. "
+            "Call (928) 533-5549."
         ),
     },
     "privacy_policy": {
@@ -226,20 +236,24 @@ jobber_meta.init_app(app)
 JOBBER_QUOTE_URL = "https://clienthub.getjobber.com/hubs/3928b611-6db2-46b3-b59b-c4a2df3ac684/public/requests/1419473/new"
 # Dedicated Custom Media Walls form. Hosted (not embedded) so /thank-you still fires.
 JOBBER_MEDIA_WALL_QUOTE_URL = "https://clienthub.getjobber.com/hubs/3928b611-6db2-46b3-b59b-c4a2df3ac684/public/requests/5479468/new"
+# Dedicated Speaker & Home Theater Audio form. Hosted (not embedded) so /thank-you still fires.
+JOBBER_SPEAKER_QUOTE_URL = "https://clienthub.getjobber.com/hubs/3928b611-6db2-46b3-b59b-c4a2df3ac684/public/requests/5479544/new"
 
 
 @app.context_processor
 def inject_template_globals():
     seo = PAGE_SEO.get(request.endpoint, DEFAULT_SEO)
     path = seo.get("path", request.path if request.path != "/" else "/")
-    header_quote_url = (
-        JOBBER_MEDIA_WALL_QUOTE_URL
-        if request.endpoint == "media_walls" or request.path.rstrip("/") == "/media-walls"
-        else JOBBER_QUOTE_URL
-    )
+    if request.endpoint == "media_walls" or request.path.rstrip("/") == "/media-walls":
+        header_quote_url = JOBBER_MEDIA_WALL_QUOTE_URL
+    elif request.endpoint == "speaker_installation" or request.path.rstrip("/") == "/speaker-installation":
+        header_quote_url = JOBBER_SPEAKER_QUOTE_URL
+    else:
+        header_quote_url = JOBBER_QUOTE_URL
     return {
         "JOBBER_QUOTE_URL": JOBBER_QUOTE_URL,
         "JOBBER_MEDIA_WALL_QUOTE_URL": JOBBER_MEDIA_WALL_QUOTE_URL,
+        "JOBBER_SPEAKER_QUOTE_URL": JOBBER_SPEAKER_QUOTE_URL,
         "HEADER_QUOTE_URL": header_quote_url,
         "seo_title": seo["title"],
         "seo_description": seo["description"],
@@ -357,6 +371,10 @@ def samsung_frame_install_service():
 @app.route("/media-walls")
 def media_walls():
     return render_template("media-walls.html")
+
+@app.route("/speaker-installation")
+def speaker_installation():
+    return render_template("speaker-installation.html")
 #========================================================
 @app.route("/contact")
 def contact():

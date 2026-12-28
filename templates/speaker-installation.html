@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block content %}
+<main id="portfolio">
+      <section class="hero-copy" aria-labelledby="speaker-hero-heading">
+            <h1 id="speaker-hero-heading">Speaker &amp; Home Theater Audio Installation in St. George, UT</h1>
+            <p class="hero-promise">Residential speaker installation, surround sound, and Sonos home audio for Southern Utah homes.</p>
+            <p>We install home audio only — no car audio. From soundbar mounting and 5.1 / 7.1 surround sound to in-ceiling, in-wall, and outdoor patio speakers, we plan placement, hide the wiring, and leave the room ready to listen. Serving St. George, Washington, Hurricane, and surrounding Southern Utah communities.</p>
+            <div class="cta-row">
+                  <a href="{{ JOBBER_SPEAKER_QUOTE_URL }}" class="btn_one">Get a Speaker Installation Quote</a>
+                  <a href="tel:+19285335549" class="btn_one">Call or Text (928) 533-5549</a>
+            </div>
+      </section>
+
+      <section class="two-column">
+            <div class="image-side">
+                  <img src="{{ url_for('static', filename='assets/SoundBarInstall.jpg') }}" alt="TV and soundbar installation in a home entertainment setup">
+            </div>
+            <div class="text-side">
+                  <h2>Home audio that belongs with the TV</h2>
+                  <p>A clean speaker install starts with the room: where people sit, where the screen lives, and how the wires disappear. We mount, place, and conceal so the system sounds right without a tangle of cables.</p>
+            </div>
+      </section>
+
+      <section aria-labelledby="services-heading">
+            <div class="section-heading">
+                  <h2 id="services-heading">Speaker and home theater services</h2>
+                  <p>Residential installs for living rooms, media rooms, and patios around St. George and Southern Utah.</p>
+            </div>
+            <div class="services-grid" aria-label="Speaker installation services">
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">🔊</div>
+                        <h3>Soundbar Mounting</h3>
+                        <p>Mount a compatible soundbar under the TV, line it up with the screen, and keep the cables tidy.</p>
+                  </article>
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">🔈</div>
+                        <h3>2-Speaker Stereo &amp; Bookshelf Setups</h3>
+                        <p>Place a left/right pair for music and TV audio, including bookshelf speakers on stands or furniture.</p>
+                  </article>
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">🎬</div>
+                        <h3>5.1 / 7.1 Surround Sound Systems</h3>
+                        <p>Plan front, center, surround, and subwoofer positions so movies and games fill the room.</p>
+                  </article>
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">🏠</div>
+                        <h3>In-Ceiling &amp; In-Wall Speakers</h3>
+                        <p>Flush speakers for a built-in look, with speaker wire routed through the wall or ceiling where the structure allows.</p>
+                  </article>
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">🌤️</div>
+                        <h3>Outdoor &amp; Patio Speakers</h3>
+                        <p>Weather-ready patio and backyard speakers placed for coverage without cluttering the outdoor living area.</p>
+                  </article>
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">📡</div>
+                        <h3>Sonos &amp; Wireless Multi-Room Audio</h3>
+                        <p>Set up Sonos and other wireless multi-room systems so music can follow you through the house.</p>
+                  </article>
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">🔌</div>
+                        <h3>Clean In-Wall Speaker Wire Concealment</h3>
+                        <p>Hide speaker wire in the wall for a finished look, or use a neat surface path when in-wall routing is not a fit.</p>
+                  </article>
+            </div>
+      </section>
+
+      <section aria-labelledby="packages-heading">
+            <div class="section-heading">
+                  <h2 id="packages-heading">Speaker packages and starting pricing</h2>
+                  <p>Local starting prices for common home audio jobs. We confirm the final quote after we see the room, speakers, and wiring path.</p>
+            </div>
+            <div class="services-grid speaker-packages" aria-label="Speaker installation packages">
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">📺</div>
+                        <h3>Soundbar Mounting &amp; Calibration</h3>
+                        <p>A fast add-on for a compatible soundbar: mount, align, and set it up with the TV. Custom quote based on the bar and wall.</p>
+                        <span class="price-tag">Custom / fast add-on</span>
+                        <a href="{{ JOBBER_SPEAKER_QUOTE_URL }}" class="btn_one">Get a Speaker Quote</a>
+                  </article>
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">🔈</div>
+                        <h3>TV Mount + 2-Speaker Bundle</h3>
+                        <p>TV mounting plus a 2-speaker stereo or bookshelf setup, planned together so the screen and speakers land as one system.</p>
+                        <span class="price-tag">Starting at $525</span>
+                        <a href="{{ JOBBER_SPEAKER_QUOTE_URL }}" class="btn_one">Get a Speaker Quote</a>
+                  </article>
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">🎬</div>
+                        <h3>5.1 Surround Sound + TV Mount Bundle</h3>
+                        <p>TV mounting with a 5.1 surround sound system: fronts, center, surrounds, and subwoofer placed for the seating area.</p>
+                        <span class="price-tag">Starting at $1,049</span>
+                        <a href="{{ JOBBER_SPEAKER_QUOTE_URL }}" class="btn_one">Get a Speaker Quote</a>
+                  </article>
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">🏡</div>
+                        <h3>Custom In-Ceiling / Outdoor / Whole-Home Audio</h3>
+                        <p>In-ceiling, patio, or multi-room systems vary with the house. We schedule a free on-site estimate before quoting the work.</p>
+                        <span class="price-tag">Free on-site estimate</span>
+                        <a href="{{ JOBBER_SPEAKER_QUOTE_URL }}" class="btn_one">Get a Speaker Quote</a>
+                  </article>
+            </div>
+      </section>
+
+      <section class="two-column">
+            <div class="text-side">
+                  <h2>Hidden speaker wire, finished walls</h2>
+                  <p>Where the wall allows, we conceal speaker wire so the system looks built-in. If in-wall routing is not a fit, we talk through a clean alternative before any holes are cut.</p>
+            </div>
+            <div class="image-side">
+                  <img src="{{ url_for('static', filename='assets/InWallConcealment.JPG') }}" alt="Home entertainment install with concealed in-wall cables">
+            </div>
+      </section>
+
+      <section class="two-column">
+            <div class="image-side">
+                  <img src="{{ url_for('static', filename='assets/OutdoorMounting.jpeg') }}" alt="Outdoor TV mounting on a patio wall">
+            </div>
+            <div class="text-side">
+                  <h2>Patio and outdoor listening</h2>
+                  <p>Outdoor and patio speakers need weather-ready placement and a clean cable path. Share photos of the patio, the TV if there is one, and where people sit.</p>
+            </div>
+      </section>
+
+      <section aria-labelledby="process-heading">
+            <div class="section-heading">
+                  <h2 id="process-heading">Why homeowners choose us</h2>
+                  <p>A local St. George install with the same clean finish we bring to TV mounting.</p>
+            </div>
+            <div class="services-grid" aria-label="Speaker installation process">
+                  <article class="service-card">
+                        <h3>Clean hidden wiring</h3>
+                        <p>Speaker wire and device cables stay out of sight wherever the wall or ceiling allows.</p>
+                  </article>
+                  <article class="service-card">
+                        <h3>Calibrated placement</h3>
+                        <p>We place speakers for the seating area so dialogue, music, and surround effects land where you listen.</p>
+                  </article>
+                  <article class="service-card">
+                        <h3>Local St. George pro</h3>
+                        <p>Samuel and the team install residential audio for homes in St. George and surrounding Southern Utah communities.</p>
+                  </article>
+                  <article class="service-card">
+                        <h3>No drywall mess</h3>
+                        <p>We protect the room, keep cuts tidy, and leave the space clean when the speakers are in place.</p>
+                  </article>
+            </div>
+      </section>
+
+      <section class="hero-copy" aria-labelledby="speaker-cta-heading">
+            <h2 id="speaker-cta-heading">Ready to plan your home audio?</h2>
+            <p>Tell us about the room, the speakers you have or want, and whether this is soundbar, surround, Sonos, in-ceiling, or patio work. We’ll follow up with a quote for St. George and Southern Utah installs.</p>
+            <div class="cta-row">
+                  <a href="{{ JOBBER_SPEAKER_QUOTE_URL }}" class="btn_one">Request a Speaker Quote</a>
+                  <a href="tel:+19285335549" class="btn_one">Call (928) 533-5549</a>
+            </div>
+      </section>
+</main>
+{% endblock %}
