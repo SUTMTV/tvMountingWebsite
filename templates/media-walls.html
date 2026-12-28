@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+<main id="portfolio">
+      <section class="hero-copy" aria-labelledby="media-walls-heading">
+            <h1 id="media-walls-heading">Custom Media Walls in St. George, UT</h1>
+            <p class="hero-promise">Wood slat accent TV walls and floating media consoles, planned and installed for Southern Utah homes.</p>
+            <p>Start with one of our modular Lite packages: an acoustic wood slat accent wall, precision TV mounting, and hidden cables. Serving St. George, Washington, Hurricane, and surrounding Southern Utah communities.</p>
+            <div class="cta-row">
+                  <a href="{{ url_for('quote') }}" class="btn_one">Get a Media Wall Quote</a>
+                  <a href="tel:+19285335549" class="btn_one">Call or Text (928) 533-5549</a>
+            </div>
+      </section>
+
+      <section class="launch-callout" aria-labelledby="early-bird-heading">
+            <p class="launch-callout-eyebrow">Limited launch offer</p>
+            <h2 id="early-bird-heading">Early-Bird Launch Offer — $400 off labor for our first 2 St. George installs</h2>
+            <p>Book one of the first two St. George media wall installs and receive $400 off labor in exchange for before-and-after photos and a quick walkthrough video.</p>
+            <div class="cta-row">
+                  <a href="{{ url_for('quote') }}" class="btn_one">Claim the Early-Bird Offer</a>
+                  <a href="sms:+19285335549" class="btn_one">Text (928) 533-5549</a>
+            </div>
+      </section>
+
+      <section class="two-column">
+            <div class="image-side">
+                  <img src="{{ url_for('static', filename='assets/InWallConcealment.JPG') }}" alt="TV installation with concealed in-wall cables">
+            </div>
+            <div class="text-side">
+                  <h2>A finished media wall, not just a mounted TV</h2>
+                  <p>These Lite packages combine a wood slat accent wall with the clean mounting and cable work we already do every day. Hidden cables keep the wall looking intentional from the sofa.</p>
+            </div>
+      </section>
+
+      <section aria-labelledby="packages-heading">
+            <div class="section-heading">
+                  <h2 id="packages-heading">Lite Custom Media Wall starter packages</h2>
+                  <p>Three modular packages. Prices are starting points; we confirm the final quote after we see your wall, TV size, and finish preferences.</p>
+            </div>
+            <div class="services-grid media-wall-packages" aria-label="Custom media wall packages">
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">🪵</div>
+                        <h3>Signature Slat Accent Wall</h3>
+                        <p>8 ft x 8 ft acoustic wood slat accent wall, precision TV mounting with hidden cables, and an optional LED backlight strip. Installed in about 1 day.</p>
+                        <span class="price-tag">Starting at $2,719</span>
+                  </article>
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">📺</div>
+                        <h3>Designer Floating Media Wall</h3>
+                        <p>Acoustic wood slat wall, custom-mounted floating media console, and TV and soundbar mounting with clean cable concealment. Installed in about 1.5 days.</p>
+                        <span class="price-tag">Starting at $3,967</span>
+                  </article>
+                  <article class="service-card">
+                        <div class="icon" aria-hidden="true">🔥</div>
+                        <h3>Fireplace Media Wall Showcase</h3>
+                        <p>Acoustic wood slat accent wall, floating console, wall-mounted plug-in electric fireplace, and TV and soundbar mounting. Installed in about 2 days. Any new hardwired electrical outlets are coordinated with a licensed Utah electrician.</p>
+                        <span class="price-tag">Starting at $5,223</span>
+                  </article>
+            </div>
+      </section>
+
+      <section class="two-column">
+            <div class="text-side">
+                  <h2>Soundbar-ready and cable-clean</h2>
+                  <p>The floating console packages include TV and soundbar mounting so the screen, speakers, and storage read as one media wall. We route cables out of sight wherever the wall allows.</p>
+            </div>
+            <div class="image-side">
+                  <img src="{{ url_for('static', filename='assets/SoundBarInstall.jpg') }}" alt="TV and soundbar installation">
+            </div>
+      </section>
+
+      <section class="two-column">
+            <div class="image-side">
+                  <img src="{{ url_for('static', filename='assets/GalleryFire.jpeg') }}" alt="TV installed on a fireplace wall">
+            </div>
+            <div class="text-side">
+                  <h2>Fireplace walls welcome</h2>
+                  <p>The Fireplace Media Wall Showcase adds a wall-mounted plug-in electric fireplace to the slat wall and floating console. If your project needs new hardwired outlets, we coordinate that work with a licensed Utah electrician.</p>
+            </div>
+      </section>
+
+      <section class="hero-copy" aria-labelledby="media-walls-cta-heading">
+            <h2 id="media-walls-cta-heading">Ready to plan your media wall?</h2>
+            <p>Tell us about your wall, TV size, and which Lite package you like. We’ll follow up with a quote for St. George and Southern Utah installs.</p>
+            <div class="cta-row">
+                  <a href="{{ url_for('quote') }}" class="btn_one">Request a Quote</a>
+                  <a href="tel:+19285335549" class="btn_one">Call (928) 533-5549</a>
+                  <a href="sms:+19285335549" class="btn_one">Text (928) 533-5549</a>
+            </div>
+      </section>
+</main>
+{% endblock %}

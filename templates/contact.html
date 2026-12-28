@@ -1,17 +1,37 @@
 {% extends "base.html" %}
 
 {% block content %}
+<main id="portfolio">
+      <section class="hero-copy" aria-labelledby="contact-heading">
+            <h1 id="contact-heading">Contact Southern Utah TV Mounting</h1>
+            <p class="hero-promise">Request a quote online, or call or text Sam directly.</p>
+            <p>Send a quote request and we’ll follow up quickly. Serving St. George, Washington, Hurricane, and surrounding Southern Utah communities.</p>
+            <div class="cta-row">
+                  <a href="{{ url_for('quote') }}" class="btn_one">Get Your Free Quote</a>
+                  <a href="tel:+19285335549" class="btn_one">Call (928) 533-5549</a>
+            </div>
+      </section>
 
-<div class="container">
-
-      <div id="header_padding"></div>
-      <div style="text-align: center; padding: 24px 0;">
-            <a href="{{ JOBBER_QUOTE_URL }}" class="btn_one btn-primary">Get Your Free Quote</a>
-      </div>
-      <!-- here is jobbers form -->
-      <div id="3928b611-6db2-46b3-b59b-c4a2df3ac684-1419473"></div>
-      <link rel="stylesheet" href="https://d3ey4dbjkt2f6s.cloudfront.net/assets/external/work_request_embed.css" media="screen" />
-      <script src="https://d3ey4dbjkt2f6s.cloudfront.net/assets/static_link/work_request_embed_snippet.js" clienthub_id="3928b611-6db2-46b3-b59b-c4a2df3ac684-1419473" form_url="https://clienthub.getjobber.com/client_hubs/3928b611-6db2-46b3-b59b-c4a2df3ac684/public/work_request/embedded_work_request_form?form_id=1419473"></script>
-      </div>
+      <section class="contact-details" aria-labelledby="contact-details-heading">
+            <h2 id="contact-details-heading">Reach Sam</h2>
+            <ul class="contact-details-list">
+                  <li>
+                        <span class="contact-label">Phone / text</span>
+                        <a href="tel:+19285335549">(928) 533-5549</a>
+                        ·
+                        <a href="sms:+19285335549">Send a text</a>
+                  </li>
+                  <li>
+                        <span class="contact-label">Email</span>
+                        <a href="mailto:samuel.teuscher@southernutahtvmounting.com">samuel.teuscher@southernutahtvmounting.com</a>
+                  </li>
+                  <li>
+                        <span class="contact-label">Service area</span>
+                        St. George, Washington, Ivins, Santa Clara, Hurricane, La Verkin, and surrounding Southern Utah
+                  </li>
+            </ul>
+            <p>Prefer to start with a written request? Use the quote form and we’ll get back to you with next steps.</p>
+            <a href="{{ url_for('quote') }}" class="btn_one">Go to the Quote Page</a>
+      </section>
+</main>
 {% endblock %}
-

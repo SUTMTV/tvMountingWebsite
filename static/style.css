@@ -614,12 +614,17 @@ a {
     margin-top: clamp(2rem, 5vw, 3rem);
 }
 
-#portfolio .hero-copy h1 {
+#portfolio .hero-copy h1,
+#portfolio .hero-copy h2 {
     max-width: 820px;
     margin: 0 auto 1rem;
     color: var(--dark-navy);
     font-size: clamp(1.9rem, 4.5vw, 3.1rem);
     line-height: 1.15;
+}
+
+#portfolio .hero-copy h2 {
+    font-size: clamp(1.5rem, 3.4vw, 2.2rem);
 }
 
 .hero-copy p {
@@ -637,6 +642,116 @@ a {
 
 .hero-copy .btn_one {
     margin-top: 0.75rem;
+}
+
+.cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.cta-row .btn_one {
+    margin-top: 0;
+}
+
+.section-heading {
+    max-width: 760px;
+    margin: 0 auto 1.75rem;
+    text-align: center;
+}
+
+.section-heading p {
+    margin: 0;
+    color: var(--muted-light);
+}
+
+.launch-callout {
+    max-width: 1000px;
+    margin-left: auto;
+    margin-right: auto;
+    padding: clamp(1.75rem, 4vw, 2.75rem);
+    border: 1px solid var(--line-light);
+    border-radius: var(--radius-lg);
+    background: var(--navy-raised);
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+}
+
+.launch-callout-eyebrow {
+    margin: 0 0 0.6rem;
+    color: var(--cream);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.launch-callout h2 {
+    max-width: 820px;
+    margin: 0 auto 0.85rem;
+    font-size: clamp(1.35rem, 3vw, 1.9rem);
+}
+
+.launch-callout p {
+    max-width: 680px;
+    margin: 0 auto 1.25rem;
+    color: var(--muted-light);
+}
+
+.media-wall-packages .service-card {
+    padding-bottom: 2.4rem;
+}
+
+.media-wall-packages .service-card p {
+    margin-bottom: 1.25rem;
+}
+
+.contact-details {
+    max-width: min(760px, 100%);
+    margin-left: auto;
+    margin-right: auto;
+    padding: clamp(1.75rem, 4vw, 2.5rem);
+    border: 1px solid var(--line-light);
+    border-radius: var(--radius-lg);
+    background: rgba(255, 255, 255, 0.035);
+    overflow-wrap: anywhere;
+}
+
+.contact-details h2 {
+    margin-bottom: 1.25rem;
+}
+
+.contact-details-list {
+    display: grid;
+    gap: 1rem;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.contact-details-list li {
+    color: var(--muted-light);
+}
+
+.contact-label {
+    display: block;
+    margin-bottom: 0.2rem;
+    color: var(--cream);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.contact-details a {
+    color: var(--pure-white);
+    text-underline-offset: 3px;
+}
+
+.contact-details .btn_one {
+    margin-top: 0.25rem;
 }
 
 .hero-copy #install_price,
@@ -1128,7 +1243,7 @@ a {
     text-underline-offset: 3px;
 }
 
-/* ------------------------------------------------------------ contact (Jobber embed) */
+/* ------------------------------------------------------------ contact */
 .container {
     width: 100%;
     max-width: calc(var(--page-width) + 2 * var(--gutter));

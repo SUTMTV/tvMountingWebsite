@@ -22,6 +22,7 @@ SITEMAP_PATHS = [
     "/alcove_service",
     "/moterized_fireplace_service",
     "/samsung_frame_install_service",
+    "/media-walls",
     "/privacy-policy",
     "/terms-of-service",
 ]
@@ -114,6 +115,14 @@ PAGE_SEO = {
         "description": (
             "Samsung Frame TV installation in St. George, Washington, and Hurricane, UT. "
             "Slim Fit mounting, One Connect planning, and a gallery-clean finish."
+        ),
+    },
+    "media_walls": {
+        "path": "/media-walls",
+        "title": "Custom Media Walls in St. George, UT",
+        "description": (
+            "Custom media walls in St. George and Southern Utah: wood slat accent TV walls, "
+            "floating media consoles, and fireplace media wall packages. Call (928) 533-5549."
         ),
     },
     "privacy_policy": {
@@ -335,6 +344,10 @@ def moterized_fireplace_service():
 @app.route("/samsung_frame_install_service")
 def samsung_frame_install_service():
     return render_template("samsung-frame-install-service.html")
+
+@app.route("/media-walls")
+def media_walls():
+    return render_template("media-walls.html")
 #========================================================
 @app.route("/contact")
 def contact():
