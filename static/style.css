@@ -700,21 +700,25 @@ a {
     color: var(--muted-light);
 }
 
-.media-wall-packages .service-card {
+.media-wall-packages .service-card,
+.speaker-packages .service-card {
     padding-bottom: 1.75rem;
 }
 
-.media-wall-packages .service-card p {
+.media-wall-packages .service-card p,
+.speaker-packages .service-card p {
     margin-bottom: 1.25rem;
 }
 
-.media-wall-packages .service-card .price-tag {
+.media-wall-packages .service-card .price-tag,
+.speaker-packages .service-card .price-tag {
     margin-top: auto;
     margin-bottom: 1rem;
     transform: none;
 }
 
-.media-wall-packages .service-card .btn_one {
+.media-wall-packages .service-card .btn_one,
+.speaker-packages .service-card .btn_one {
     align-self: flex-start;
     margin-top: 0;
 }

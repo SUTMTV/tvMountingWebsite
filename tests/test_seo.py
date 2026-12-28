@@ -18,6 +18,7 @@ PUBLIC_PAGES = [
     "/moterized_fireplace_service",
     "/samsung_frame_install_service",
     "/media-walls",
+    "/speaker-installation",
     "/privacy-policy",
     "/terms-of-service",
 ]
@@ -103,6 +104,21 @@ def test_media_walls_is_in_sitemap_and_has_local_seo(client):
     assert "https://www.southernutahtvmounting.com/media-walls" in sitemap
     home = client.get("/").get_data(as_text=True)
     assert 'href="/media-walls"' in home
+
+
+def test_speaker_installation_is_in_sitemap_and_has_local_seo(client):
+    html = client.get("/speaker-installation").get_data(as_text=True)
+    assert client.get("/speaker-installation").status_code == 200
+    assert "<title>Speaker Installation in St. George, UT | Surround Sound &amp; Sonos</title>" in html
+    assert "surround sound" in html
+    assert "soundbar mounting" in html
+    assert "in-ceiling" in html
+    assert "outdoor patio speakers" in html
+    assert "Sonos home audio" in html
+    sitemap = client.get("/sitemap.xml").get_data(as_text=True)
+    assert "https://www.southernutahtvmounting.com/speaker-installation" in sitemap
+    home = client.get("/").get_data(as_text=True)
+    assert 'href="/speaker-installation"' in home
 
 
 def test_homepage_title_and_description_are_localized(client):
