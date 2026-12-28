@@ -224,6 +224,8 @@ jobber_meta.init_app(app)
 # Jobber hosted quote form. Jobber only auto-redirects to /thank-you from the hosted form
 # (not the embedded one), so every quote button points here.
 JOBBER_QUOTE_URL = "https://clienthub.getjobber.com/hubs/3928b611-6db2-46b3-b59b-c4a2df3ac684/public/requests/1419473/new"
+# Dedicated Custom Media Walls form. Hosted (not embedded) so /thank-you still fires.
+JOBBER_MEDIA_WALL_QUOTE_URL = "https://clienthub.getjobber.com/hubs/3928b611-6db2-46b3-b59b-c4a2df3ac684/public/requests/5479468/new"
 
 
 @app.context_processor
@@ -232,6 +234,7 @@ def inject_template_globals():
     path = seo.get("path", request.path if request.path != "/" else "/")
     return {
         "JOBBER_QUOTE_URL": JOBBER_QUOTE_URL,
+        "JOBBER_MEDIA_WALL_QUOTE_URL": JOBBER_MEDIA_WALL_QUOTE_URL,
         "seo_title": seo["title"],
         "seo_description": seo["description"],
         "seo_canonical": canonical_url(path),

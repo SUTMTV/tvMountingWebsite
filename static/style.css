@@ -701,11 +701,22 @@ a {
 }
 
 .media-wall-packages .service-card {
-    padding-bottom: 2.4rem;
+    padding-bottom: 1.75rem;
 }
 
 .media-wall-packages .service-card p {
     margin-bottom: 1.25rem;
+}
+
+.media-wall-packages .service-card .price-tag {
+    margin-top: auto;
+    margin-bottom: 1rem;
+    transform: none;
+}
+
+.media-wall-packages .service-card .btn_one {
+    align-self: flex-start;
+    margin-top: 0;
 }
 
 .contact-details {
