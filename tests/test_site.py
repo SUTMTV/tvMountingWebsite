@@ -248,3 +248,10 @@ def test_meta_contact_handler_in_base(client):
         assert 'a[href^="tel:"]' in html, path
         assert "fbq('track', 'Contact')" in html, path
         assert "fbq('init', '1713880446802417')" in html, path
+
+
+def test_homepage_and_privacy_omit_street_address(client):
+    for path in ["/", "/privacy-policy"]:
+        html = client.get(path).get_data(as_text=True)
+        assert "Wake Forest" not in html, path
+        assert "1749" not in html, path
