@@ -190,8 +190,10 @@ LOCAL_BUSINESS_SCHEMA = {
     "image": SITE_ORIGIN + "/static/assets/TVMountingLogo.png",
     "address": {
         "@type": "PostalAddress",
+        "streetAddress": "2689 E Wake Forest LN",
         "addressLocality": "St. George",
         "addressRegion": "UT",
+        "postalCode": "84790",
         "addressCountry": "US",
     },
     "areaServed": [
