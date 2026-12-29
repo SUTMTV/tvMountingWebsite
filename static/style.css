@@ -808,16 +808,26 @@ a {
 }
 
 .video-showcase {
+    position: relative;
+    z-index: 1;
     width: 100%;
     max-width: 860px;
     height: auto;
     overflow: hidden;
     margin-left: auto;
     margin-right: auto;
+    pointer-events: auto;
+}
+
+.video-showcase::before,
+.video-showcase::after {
+    pointer-events: none;
 }
 
 .video-showcase video {
     display: block;
+    position: relative;
+    z-index: 1;
     width: 100%;
     max-width: 100%;
     height: auto !important;
@@ -827,6 +837,7 @@ a {
     border-radius: var(--radius);
     background: #0d1528;
     box-shadow: var(--shadow);
+    pointer-events: auto;
 }
 
 .video-showcase-portrait {

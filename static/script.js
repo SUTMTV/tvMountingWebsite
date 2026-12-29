@@ -134,6 +134,64 @@ window.addEventListener('DOMContentLoaded', () => {
       startAutoplay();
     }
 
+    const installVideos = Array.from(document.querySelectorAll('video'));
+    installVideos.forEach((video) => {
+      video.defaultMuted = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.setAttribute('muted', '');
+      video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', '');
+
+      const tryPlay = () => {
+        video.defaultMuted = true;
+        video.muted = true;
+        const playAttempt = video.play();
+        if (playAttempt && typeof playAttempt.catch === 'function') {
+          playAttempt.catch(() => {
+            video.controls = true;
+          });
+        }
+      };
+
+      let lastToggleAt = 0;
+      const togglePlayback = (event) => {
+        const now = Date.now();
+        if (now - lastToggleAt < 350) return;
+        lastToggleAt = now;
+        if (event && event.target && event.target !== video && event.currentTarget === video) return;
+        if (video.paused) {
+          tryPlay();
+        } else if (!video.controls) {
+          video.pause();
+        }
+      };
+
+      video.addEventListener('click', togglePlayback);
+      video.addEventListener('touchend', togglePlayback);
+      const wrapper = video.closest('.video-showcase') || video.parentElement;
+      if (wrapper && wrapper !== video) {
+        wrapper.addEventListener('click', (event) => {
+          if (event.target === video || video.contains(event.target)) return;
+          togglePlayback(event);
+        });
+        wrapper.addEventListener('touchend', (event) => {
+          if (event.target === video || video.contains(event.target)) return;
+          togglePlayback(event);
+        });
+      }
+
+      tryPlay();
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) tryPlay();
+          });
+        }, { threshold: 0.2 });
+        observer.observe(video);
+      }
+    });
+
     if (window.location.hash === '#services') {
       const servicesSection = document.getElementById('services');
       if (servicesSection) {
