@@ -1,0 +1,86 @@
+{# Interactive before/after sliders. Pass ba_pair_ids, and optionally ba_heading / ba_intro. #}
+{% set ba_catalog = {
+      'pair01': {
+            'orientation': 'portrait',
+            'widths': [480, 800, 1200],
+            'fallback': 800,
+            'width': 800,
+            'height': 1067,
+            'caption': 'White brick fireplace: TV and soundbar mounted over the mantel, wires hidden.',
+            'before_alt': 'Before: empty TV mount and dangling cables on a white brick fireplace above a wood mantel',
+            'after_alt': 'After: TV and soundbar mounted over the mantel on a white brick fireplace with hidden wires'
+      },
+      'pair02': {
+            'orientation': 'portrait',
+            'widths': [480, 800, 1200],
+            'fallback': 800,
+            'width': 800,
+            'height': 1067,
+            'caption': 'Plain wall under a wood ceiling: TV mounted level with the wires hidden.',
+            'before_alt': 'Before: TV wall mount, level, and tools on a plain wall beneath a wood plank ceiling',
+            'after_alt': 'After: TV mounted on a plain wall with hidden wires in a room with a wood ceiling'
+      },
+      'pair03': {
+            'orientation': 'portrait',
+            'widths': [480, 800, 1200],
+            'fallback': 800,
+            'width': 800,
+            'height': 1067,
+            'caption': 'Samsung Frame TV with a gold frame, installed on a sloped-ceiling wall.',
+            'before_alt': 'Before: Frame TV mount and recessed media box on a sloped-ceiling wall, with a step ladder nearby',
+            'after_alt': 'After: gold-framed Samsung Frame TV mounted on a sloped-ceiling wall displaying artwork'
+      },
+      'pair04': {
+            'orientation': 'landscape',
+            'widths': [640, 960, 1280],
+            'fallback': 960,
+            'width': 960,
+            'height': 935,
+            'caption': 'Gray plaster fireplace wall: TV and soundbar mounted with a clean, finished look.',
+            'before_alt': 'Before: two TV mounts, an outlet, and hanging wires on a gray plaster fireplace wall',
+            'after_alt': 'After: TV and soundbar mounted on a gray plaster fireplace wall above a wood mantel'
+      }
+} %}
+{% set ba_pair_ids = ba_pair_ids | default(['pair01', 'pair02', 'pair03', 'pair04']) %}
+{% set ba_heading = ba_heading | default('See the Difference') %}
+{% set ba_intro = ba_intro | default('Drag the handle to compare real Southern Utah installs from the same angle.') %}
+{% set ba_heading_id = ba_heading_id | default('see-the-difference-heading') %}
+
+<section class="ba-section" id="see-the-difference" aria-labelledby="{{ ba_heading_id }}">
+      <div class="section-heading">
+            <h2 id="{{ ba_heading_id }}">{{ ba_heading }}</h2>
+            <p>{{ ba_intro }}</p>
+      </div>
+      <div class="ba-grid">
+            {% for pair_id in ba_pair_ids %}
+            {% set pair = ba_catalog[pair_id] %}
+            {% set folder = 'assets/before-after/' %}
+            {% set sizes = '(max-width: 900px) 100vw, 480px' if pair.orientation == 'portrait' else '(max-width: 900px) 100vw, 860px' %}
+            <figure class="ba-card ba-card-{{ pair.orientation }}">
+                  <div class="ba-stage" data-ba-slider style="--ba-pos: 50%;">
+                        <picture class="ba-photo ba-after">
+                              <source type="image/webp" srcset="{% for w in pair.widths %}{{ url_for('static', filename=folder ~ pair_id ~ '-after-' ~ w ~ '.webp') }} {{ w }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="{{ sizes }}">
+                              <img src="{{ url_for('static', filename=folder ~ pair_id ~ '-after-' ~ pair.fallback ~ '.jpg') }}" srcset="{% for w in pair.widths %}{{ url_for('static', filename=folder ~ pair_id ~ '-after-' ~ w ~ '.jpg') }} {{ w }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="{{ sizes }}" width="{{ pair.width }}" height="{{ pair.height }}" alt="{{ pair.after_alt }}" loading="lazy" decoding="async" draggable="false">
+                        </picture>
+                        <div class="ba-before-layer" aria-hidden="true">
+                              <picture class="ba-photo ba-before">
+                                    <source type="image/webp" srcset="{% for w in pair.widths %}{{ url_for('static', filename=folder ~ pair_id ~ '-before-' ~ w ~ '.webp') }} {{ w }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="{{ sizes }}">
+                                    <img src="{{ url_for('static', filename=folder ~ pair_id ~ '-before-' ~ pair.fallback ~ '.jpg') }}" srcset="{% for w in pair.widths %}{{ url_for('static', filename=folder ~ pair_id ~ '-before-' ~ w ~ '.jpg') }} {{ w }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="{{ sizes }}" width="{{ pair.width }}" height="{{ pair.height }}" alt="" loading="lazy" decoding="async" draggable="false">
+                              </picture>
+                        </div>
+                        <span class="ba-label ba-label-before">Before</span>
+                        <span class="ba-label ba-label-after">After</span>
+                        <div class="ba-handle" data-ba-handle role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-label="Compare before and after: {{ pair.caption }}">
+                              <span class="ba-handle-grip" aria-hidden="true"></span>
+                        </div>
+                  </div>
+                  <figcaption class="ba-caption">{{ pair.caption }}</figcaption>
+                  <noscript>
+                        <div class="ba-noscript">
+                              <img src="{{ url_for('static', filename=folder ~ pair_id ~ '-before-' ~ pair.fallback ~ '.jpg') }}" width="{{ pair.width }}" height="{{ pair.height }}" alt="{{ pair.before_alt }}" loading="lazy" decoding="async">
+                        </div>
+                  </noscript>
+            </figure>
+            {% endfor %}
+      </div>
+</section>

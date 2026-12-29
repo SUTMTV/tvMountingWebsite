@@ -201,4 +201,81 @@ window.addEventListener('DOMContentLoaded', () => {
         }, 100);
       }
     }
+
+    const beforeAfterStages = Array.from(document.querySelectorAll('[data-ba-slider]'));
+    beforeAfterStages.forEach((stage) => {
+      const handle = stage.querySelector('[data-ba-handle]');
+      if (!handle) return;
+
+      let position = 50;
+      let dragging = false;
+
+      const clamp = (value) => Math.max(0, Math.min(100, value));
+
+      const setPosition = (value) => {
+        position = clamp(value);
+        stage.style.setProperty('--ba-pos', position + '%');
+        handle.setAttribute('aria-valuenow', String(Math.round(position)));
+      };
+
+      const positionFromClientX = (clientX) => {
+        const rect = stage.getBoundingClientRect();
+        if (!rect.width) return position;
+        return ((clientX - rect.left) / rect.width) * 100;
+      };
+
+      const startDrag = (event) => {
+        dragging = true;
+        stage.classList.add('is-dragging');
+        if (event.pointerId != null && stage.setPointerCapture) {
+          try { stage.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+        }
+        const clientX = event.clientX != null ? event.clientX : (event.touches && event.touches[0] ? event.touches[0].clientX : null);
+        if (clientX != null) setPosition(positionFromClientX(clientX));
+        if (event.cancelable) event.preventDefault();
+      };
+
+      const moveDrag = (event) => {
+        if (!dragging) return;
+        const clientX = event.clientX != null ? event.clientX : (event.touches && event.touches[0] ? event.touches[0].clientX : null);
+        if (clientX != null) setPosition(positionFromClientX(clientX));
+        if (event.cancelable) event.preventDefault();
+      };
+
+      const endDrag = (event) => {
+        if (!dragging) return;
+        dragging = false;
+        stage.classList.remove('is-dragging');
+        if (event && event.pointerId != null && stage.releasePointerCapture) {
+          try { stage.releasePointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+        }
+      };
+
+      stage.addEventListener('pointerdown', startDrag);
+      stage.addEventListener('pointermove', moveDrag);
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+      stage.addEventListener('lostpointercapture', endDrag);
+
+      // iPhone Safari: keep the wipe tracking the finger even if pointer events lag.
+      stage.addEventListener('touchstart', startDrag, { passive: false });
+      stage.addEventListener('touchmove', moveDrag, { passive: false });
+      stage.addEventListener('touchend', endDrag);
+      stage.addEventListener('touchcancel', endDrag);
+
+      handle.addEventListener('keydown', (event) => {
+        let next = position;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next = position - 2;
+        else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next = position + 2;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = 100;
+        else if (event.key === 'PageDown') next = position - 10;
+        else if (event.key === 'PageUp') next = position + 10;
+        else return;
+        event.preventDefault();
+        setPosition(next);
+      });
+
+      setPosition(50);
+    });
   });
