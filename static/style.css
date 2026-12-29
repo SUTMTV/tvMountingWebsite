@@ -1846,8 +1846,9 @@ a {
 }
 
 .ba-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: clamp(1.25rem, 3vw, 2rem);
     align-items: start;
 }
@@ -1858,16 +1859,15 @@ a {
 }
 
 .ba-card-portrait {
+    flex: 1 1 280px;
     max-width: 420px;
     width: 100%;
-    justify-self: center;
 }
 
 .ba-card-landscape {
-    grid-column: 1 / -1;
+    flex: 1 1 100%;
     max-width: 860px;
     width: 100%;
-    justify-self: center;
 }
 
 .ba-stage {
@@ -2040,12 +2040,9 @@ a {
 }
 
 @media (max-width: 900px) {
-    .ba-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
     .ba-card-portrait,
     .ba-card-landscape {
+        flex-basis: 100%;
         max-width: 100%;
     }
 }
