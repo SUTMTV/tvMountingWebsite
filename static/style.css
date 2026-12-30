@@ -1534,6 +1534,16 @@ a {
     color: var(--muted-text);
 }
 
+.quote-callout {
+    margin: 0 0 0.85rem;
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--cream);
+    color: var(--dark-navy);
+    font-weight: 600;
+    line-height: 1.45;
+}
+
 .quote-form .form-group {
     display: flex;
     flex-direction: column;
