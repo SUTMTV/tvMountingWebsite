@@ -5,8 +5,13 @@
     <div class="quote-layout">
         <div id="quote-container" class="animated fadeIn">
             <div class="quote-header">
+                {% if handoff_error %}
+                <h1>Continue your quote</h1>
+                <p>We could not save the short form just now. Use the full quote form, or call (928) 533-5549.</p>
+                {% else %}
                 <h1>You’re on the list</h1>
                 <p>We saved your contact details. Next, add TV size, wall type, and photos so we can price the job.</p>
+                {% endif %}
             </div>
             <div class="quote-continue-actions">
                 <a href="{{ continue_url }}" class="btn_one submit-quote-btn" id="quote-continue-link">Continue to project details</a>

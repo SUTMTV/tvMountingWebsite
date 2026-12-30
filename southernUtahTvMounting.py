@@ -312,7 +312,8 @@ def quote():
 
     if request.form.get(quote_intake.HONEYPOT_FIELD):
         return render_template("quote-continue.html", continue_url=form_url,
-                               fire_conversions=False, event_id="", service=service)
+                               fire_conversions=False, event_id="", service=service,
+                               handoff_error=False)
 
     if not quote_intake.csrf_ok(session, request.form.get("csrf_token")):
         return render_template(
@@ -356,14 +357,13 @@ def quote():
     except Exception as exc:
         app.logger.warning("Quote intake could not create a Jobber lead: %s", exc)
         return render_template(
-            "quote.html",
-            csrf_token=quote_intake.csrf_token(session),
+            "quote-continue.html",
+            continue_url=quote_intake.jobber_form_url(form_url, lead["utms"]),
+            fire_conversions=False,
+            event_id="",
             service=service,
-            fallback_form_url=form_url,
-            form_values=request.form,
-            form_errors={},
-            form_error="We could not save your request just now. Continue to the full form, or call (928) 533-5549.",
-        ), 502
+            handoff_error=True,
+        )
 
     event_id = uuid.uuid4().hex
     quote_intake.send_meta_lead(
@@ -391,6 +391,7 @@ def quote_continue():
         fire_conversions=True,
         event_id=handoff.get("event_id") or "",
         service=handoff.get("service") or "tv-mounting",
+        handoff_error=False,
     ))
     response.set_cookie(
         "sutv_lead_captured",

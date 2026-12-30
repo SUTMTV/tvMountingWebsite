@@ -130,9 +130,9 @@ def test_jobber_failure_keeps_hosted_form_fallback(client, monkeypatch):
     monkeypatch.setattr(quote_intake, "capture_lead", boom)
     response = client.post("/quote", data=_payload(client))
     html = response.get_data(as_text=True)
-    assert response.status_code == 502
+    assert response.status_code == 200
     assert JOBBER_QUOTE_URL in html
-    assert "Continue to the full quote form" in html
+    assert "Continue to project details" in html
     assert "generate_lead" not in html
 
 
@@ -173,6 +173,65 @@ def test_dedupe_prefers_existing_email_match(monkeypatch):
     assert result["created_client"] is False
     assert not any("clientCreate" in query for query in calls)
     assert any("requestCreate" in query for query in calls)
+
+
+def test_request_create_omits_hidden_source_field(monkeypatch):
+    captured = {}
+
+    def fake_graphql(query, variables):
+        if "clients(first: 10" in query:
+            return {"clients": {"nodes": []}}
+        if "customFieldConfigurations" in query:
+            return {"customFieldConfigurations": {"nodes": []}}
+        if "clientCreate" in query:
+            return {"clientCreate": {"client": {"id": "c1", "clientProperties": {"nodes": [{"id": "p1"}]}}, "userErrors": []}}
+        if "requestCreate(" in query or "requestCreate(input" in query:
+            captured["input"] = variables["input"]
+            assert "source" not in variables["input"]
+            assert variables["input"]["leadSource"] == "Website"
+            return {"requestCreate": {"request": {"id": "r1"}, "userErrors": []}}
+        if "requestCreateNote" in query:
+            return {"requestCreateNote": {"requestNote": {"id": "n1"}, "userErrors": []}}
+        raise AssertionError(query)
+
+    monkeypatch.setattr(jobber_meta, "graphql", fake_graphql)
+    lead, errors = quote_intake.validate({
+        "name": "Test Lead",
+        "phone": "9285335549",
+        "email": "new-lead@example.com",
+        "address": "St. George, UT 84790",
+    })
+    assert not errors
+    parsed = quote_intake.parse_address("St. George, UT 84790")
+    assert parsed["city"] == "St. George"
+    assert parsed["province"] == "UT"
+    assert parsed["postalCode"] == "84790"
+    assert parsed["street1"] == ""
+    result = quote_intake.capture_lead(lead)
+    assert result["request_id"] == "r1"
+    assert "source" not in captured["input"]
+
+
+def test_graphql_error_includes_message_and_path(monkeypatch):
+    class FakeResp:
+        status_code = 200
+        def json(self):
+            return {"errors": [{
+                "message": "Variable $input of type RequestCreateInput! was provided invalid value for source (Field is not defined on RequestCreateInput)",
+                "path": ["requestCreate"],
+                "extensions": {"problems": [{"path": ["source"], "explanation": "Field is not defined on RequestCreateInput"}]},
+            }]}
+
+    monkeypatch.setattr(jobber_meta, "get_access_token", lambda: "token")
+    monkeypatch.setattr(jobber_meta.requests, "post", lambda *a, **k: FakeResp())
+    try:
+        jobber_meta.graphql("mutation { requestCreate }", {})
+        assert False, "expected JobberError"
+    except jobber_meta.JobberError as exc:
+        text = str(exc)
+        assert "Field is not defined on RequestCreateInput" in text
+        assert "path=requestCreate" in text
+        assert "source" in text
 
 
 def test_thank_you_still_fires_without_step_one(client):
