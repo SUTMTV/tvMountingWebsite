@@ -62,6 +62,8 @@ def test_step_one_creates_jobber_lead_and_hands_off(client, monkeypatch):
     assert handoff.status_code == 200
     assert "How many TV" in html
     assert "TV Display Size" in html
+    assert "A few quick details help us give you the most accurate quote possible" in html
+    assert "quote-callout" in html
     assert 'name="name"' not in html
     assert 'name="phone"' not in html
     assert 'name="email"' not in html
@@ -91,12 +93,14 @@ def test_media_wall_and_speaker_handoff_keep_dedicated_forms(client, monkeypatch
     client.post("/quote", data=_payload(client, service="media-walls"))
     media = client.get("/quote/continue").get_data(as_text=True)
     assert "Which media wall package are you interested in?" in media
+    assert "A few quick details help us give you the most accurate quote possible" in media
     assert "How many TV's?" not in media
     assert JOBBER_MEDIA_WALL_QUOTE_URL not in media
 
     client.post("/quote?service=speakers", data=_payload(client, service="speakers"))
     speakers = client.get("/quote/continue").get_data(as_text=True)
     assert "What are we installing?" in speakers
+    assert "A few quick details help us give you the most accurate quote possible" in speakers
     assert "Which media wall package are you interested in?" not in speakers
 
 
