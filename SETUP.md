@@ -25,7 +25,9 @@ you would have to reconnect Jobber after every restart.
 
 1. Go to https://developer.getjobber.com and create an app (custom/private integration).
 2. OAuth Callback URL: `https://www.southernutahtvmounting.com/jobber/callback`
-3. Scopes (read only): **Read Requests**, **Read Quotes**, **Read Invoices**, **Read Clients**.
+3. Scopes: **Read Requests**, **Read Quotes**, **Read Invoices**, **Read Clients**,
+   plus **Write Clients** and **Write Requests** so the website can create a lead
+   on the short `/quote` form. After adding write scopes, reconnect Jobber.
    (Webhooks are only delivered if the app has the read scope for that object.)
 4. Webhooks, all pointing to `https://www.southernutahtvmounting.com/webhooks/jobber`:
    QUOTE_APPROVED, INVOICE_UPDATE, APP_DISCONNECT. Do not subscribe REQUEST_CREATE
@@ -54,7 +56,27 @@ In Meta Events Manager, open pixel 1713880446802417 -> Settings -> Conversions A
 | DATABASE_URL | Internal Database URL of the Render Postgres |
 | FLASK_SECRET_KEY | optional; defaults to a value derived from the Jobber secret |
 
-## 5. Connect Jobber (once, after deploy)
+## 5. Two-step quote form
+
+`/quote` now collects name, phone, email, and service address, creates or matches a
+Jobber client, opens a request immediately, then sends the visitor to the hosted
+Jobber form for TV size, wall type, and photos.
+
+No new secret is required if the existing Jobber app, `DATABASE_URL`, and Meta
+token are already on Render. You do need to:
+
+1. In the Jobber Developer Center, add **Write Clients** and **Write Requests**
+   to the same app that already has the read scopes.
+2. Keep the OAuth callback at `https://www.southernutahtvmounting.com/jobber/callback`.
+3. After deploy, open `/jobber/connect?key=<JOBBER_SETUP_KEY>` and approve the
+   new scopes. The rotated tokens stay in `DATABASE_URL`.
+4. Optional: `QUOTE_INTAKE_DRY_RUN=1` skips Jobber writes for local UI checks.
+   Do not set that on the live Render service.
+
+Until write scopes are connected, step 1 shows an error and a fallback link to
+the hosted Jobber form.
+
+## 6. Connect Jobber (once, after deploy)
 
 Open `https://www.southernutahtvmounting.com/jobber/connect?key=<JOBBER_SETUP_KEY>`,
 log in to Jobber and click Allow Access. You should see "Jobber connected".
@@ -64,6 +86,9 @@ Check with `https://www.southernutahtvmounting.com/jobber/status?key=<JOBBER_SET
 
 - Customer data sent to Meta is SHA-256 hashed after normalization. Raw customer data is never logged.
 - Duplicate webhook deliveries are ignored (one event per Jobber record; one Purchase per invoice).
-- Leads come only from the browser pixel on /thank-you. REQUEST_CREATE does not send a
-  server-side Lead, so website leads are not double-counted.
+- Website quote leads fire GA4, Google Ads, and Meta Lead once on `/quote/continue`.
+  `/thank-you` skips those conversions when the step-1 cookie or session flag is present.
+  REQUEST_CREATE still does not send a server-side Lead.
+- Step 1 needs Jobber write scopes. Until those are granted and Jobber is reconnected,
+  `/quote` keeps a fallback link to the hosted form.
 - Tests: `pip install pytest requests && pytest -q tests`

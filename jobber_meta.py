@@ -592,9 +592,9 @@ def jobber_status():
 
 
 def init_app(app):
-    secret = env("FLASK_SECRET_KEY") or env("JOBBER_CLIENT_SECRET")
-    if secret:
-        app.secret_key = hashlib.sha256(("flask-session:" + secret).encode()).hexdigest()
-    app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_SAMESITE="Lax",
+    secret = env("FLASK_SECRET_KEY") or env("JOBBER_CLIENT_SECRET") or "southern-utah-tv-quote"
+    app.secret_key = hashlib.sha256(("flask-session:" + secret).encode()).hexdigest()
+    # Render terminates TLS; local HTTP testing still needs the session cookie.
+    app.config.update(SESSION_COOKIE_SECURE=bool(env("RENDER")), SESSION_COOKIE_SAMESITE="Lax",
                       SESSION_COOKIE_HTTPONLY=True)
     app.register_blueprint(bp)

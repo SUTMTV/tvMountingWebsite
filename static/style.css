@@ -1625,6 +1625,45 @@ a {
     font-size: 1.05rem;
 }
 
+.quote-optional {
+    color: var(--muted-text);
+    font-weight: 500;
+}
+
+.quote-form-error,
+.quote-field-error {
+    display: block;
+    color: #9b2c2c;
+    font-size: 0.9rem;
+}
+
+.quote-form-error {
+    margin: 0 0 1rem;
+    text-align: center;
+}
+
+.quote-field-error {
+    margin-top: 0.35rem;
+}
+
+.quote-fallback {
+    margin: 1rem 0 0;
+    text-align: center;
+}
+
+.quote-continue-actions {
+    text-align: center;
+    padding: 8px 0 4px;
+}
+
+.quote-hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
 /* ------------------------------------------------------------ legacy contact form (kept for compatibility) */
 #contact form input,
 #contact form textarea {
@@ -1740,7 +1779,7 @@ a {
 
     #header img,
     #title {
-        max-height: 84px;
+        max-height: 124px;
     }
 
     #links {

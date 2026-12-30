@@ -1,0 +1,181 @@
+import pytest
+
+import jobber_meta
+import quote_intake
+from southernUtahTvMounting import (
+    JOBBER_MEDIA_WALL_QUOTE_URL,
+    JOBBER_QUOTE_URL,
+    JOBBER_SPEAKER_QUOTE_URL,
+    app,
+)
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("QUOTE_INTAKE_DRY_RUN", raising=False)
+    monkeypatch.delenv("META_CAPI_TOKEN", raising=False)
+    jobber_meta._store = jobber_meta.Store(database_url="", sqlite_path=str(tmp_path / "q.sqlite3"))
+    app.config["TESTING"] = True
+    return app.test_client()
+
+
+def _csrf(client):
+    html = client.get("/quote").get_data(as_text=True)
+    return html.split('name="csrf_token" value="', 1)[1].split('"', 1)[0]
+
+
+def _payload(client, **extra):
+    data = {
+        "csrf_token": _csrf(client),
+        "service": "tv-mounting",
+        "name": "Alex Rivera",
+        "phone": "(435) 555-0199",
+        "email": "alex@example.com",
+        "address": "100 Main St, St. George, UT 84770",
+        "details": "65 inch over fireplace",
+        "utm_source": "Facebook Ads",
+        "utm_medium": "paid_social",
+        "utm_campaign": "New Leads",
+        "utm_content": "New Leads Ad",
+    }
+    data.update(extra)
+    return data
+
+
+def test_step_one_creates_jobber_lead_and_hands_off(client, monkeypatch):
+    captured = {}
+
+    def fake_capture(lead):
+        captured["lead"] = lead
+        return {"client_id": "c1", "request_id": "r1", "created_client": True}
+
+    monkeypatch.setattr(quote_intake, "capture_lead", fake_capture)
+    response = client.post("/quote", data=_payload(client), follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/quote/continue")
+    assert captured["lead"]["email"] == "alex@example.com"
+    assert captured["lead"]["utms"]["utm_source"] == "Facebook Ads"
+
+    handoff = client.get("/quote/continue")
+    html = handoff.get_data(as_text=True)
+    assert handoff.status_code == 200
+    assert JOBBER_QUOTE_URL in html
+    assert "utm_source=Facebook+Ads" in html
+    assert "utm_campaign=New+Leads" in html
+    assert "AW-17916285260/tPQfCJymy_sbEMyik99C" in html
+    assert "generate_lead" in html
+    assert "fbq('track', 'Lead'" in html
+    assert "gclid" not in html
+    assert "fbclid" not in html
+    cookie_headers = handoff.headers.getlist("Set-Cookie")
+    assert any(value.startswith("sutv_lead_captured=1") for value in cookie_headers)
+
+    thank_you = client.get("/thank-you").get_data(as_text=True)
+    assert "skip_lead_conversions" not in thank_you
+    assert "sutvAlreadyCaptured" in thank_you
+    assert "if (!true && !sutvAlreadyCaptured())" in thank_you.replace(" ", "") or \
+        "if (!true && !sutvAlreadyCaptured())" in thank_you or \
+        "!true" in thank_you
+
+
+def test_media_wall_and_speaker_handoff_keep_dedicated_forms(client, monkeypatch):
+    monkeypatch.setattr(
+        quote_intake, "capture_lead",
+        lambda lead: {"client_id": "c1", "request_id": "r1", "created_client": False},
+    )
+    client.post("/quote", data=_payload(client, service="media-walls"))
+    media = client.get("/quote/continue").get_data(as_text=True)
+    assert JOBBER_MEDIA_WALL_QUOTE_URL in media
+    assert "5479468" in media
+    assert "1419473" not in media
+
+    client.post("/quote?service=speakers", data=_payload(client, service="speakers"))
+    speakers = client.get("/quote/continue").get_data(as_text=True)
+    assert JOBBER_SPEAKER_QUOTE_URL in speakers
+    assert "5479544" in speakers
+
+
+def test_honeypot_does_not_create_a_lead(client, monkeypatch):
+    called = []
+    monkeypatch.setattr(quote_intake, "capture_lead", lambda lead: called.append(lead))
+    response = client.post("/quote", data=_payload(client, company_website="http://spam.test"))
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert called == []
+    assert "generate_lead" not in html
+    assert JOBBER_QUOTE_URL in html
+
+
+def test_invalid_and_rate_limited_submissions(client, monkeypatch):
+    monkeypatch.setattr(
+        quote_intake, "capture_lead",
+        lambda lead: {"client_id": "c1", "request_id": "r1", "created_client": True},
+    )
+    bad = client.post("/quote", data=_payload(client, email="not-an-email", phone="123"))
+    assert bad.status_code == 400
+    assert "Please enter a valid email address." in bad.get_data(as_text=True)
+
+    for _ in range(quote_intake.RATE_LIMIT):
+        ok = client.post("/quote", data=_payload(client), follow_redirects=False)
+        assert ok.status_code == 302
+    blocked = client.post("/quote", data=_payload(client))
+    assert blocked.status_code == 429
+
+
+def test_jobber_failure_keeps_hosted_form_fallback(client, monkeypatch):
+    def boom(lead):
+        raise jobber_meta.JobberError("nope")
+
+    monkeypatch.setattr(quote_intake, "capture_lead", boom)
+    response = client.post("/quote", data=_payload(client))
+    html = response.get_data(as_text=True)
+    assert response.status_code == 502
+    assert JOBBER_QUOTE_URL in html
+    assert "Continue to the full quote form" in html
+    assert "generate_lead" not in html
+
+
+def test_dedupe_prefers_existing_email_match(monkeypatch):
+    calls = []
+
+    def fake_graphql(query, variables):
+        calls.append(query)
+        if "clients(first: 10" in query:
+            return {"clients": {"nodes": [{
+                "id": "existing",
+                "emails": [{"address": "alex@example.com"}],
+                "phones": [{"number": "4355550199"}],
+                "clientProperties": {"nodes": [{
+                    "id": "prop1",
+                    "address": {"street1": "100 Main St", "city": "St. George", "postalCode": "84770"},
+                }]},
+            }]}}
+        if "requestCreateNote" in query:
+            return {"requestCreateNote": {"requestNote": {"id": "n1"}, "userErrors": []}}
+        if "requestCreate" in query:
+            return {"requestCreate": {"request": {"id": "r1"}, "userErrors": []}}
+        if "customFieldConfigurations" in query:
+            return {"customFieldConfigurations": {"nodes": []}}
+        raise AssertionError(query)
+
+    monkeypatch.setattr(jobber_meta, "graphql", fake_graphql)
+    lead, errors = quote_intake.validate({
+        "name": "Alex Rivera",
+        "phone": "4355550199",
+        "email": "alex@example.com",
+        "address": "100 Main St, St. George, UT 84770",
+        "utm_source": "Facebook Ads",
+    })
+    assert not errors
+    result = quote_intake.capture_lead(lead)
+    assert result["client_id"] == "existing"
+    assert result["created_client"] is False
+    assert not any("clientCreate" in query for query in calls)
+    assert any("requestCreate" in query for query in calls)
+
+
+def test_thank_you_still_fires_without_step_one(client):
+    html = client.get("/thank-you").get_data(as_text=True)
+    assert "if (!false && !sutvAlreadyCaptured())" in html or "!false" in html
+    assert html.count("AW-17916285260/tPQfCJymy_sbEMyik99C") == 1
