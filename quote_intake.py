@@ -1,0 +1,461 @@
+"""Two-step website quote intake: capture a Jobber lead, then hand off to the hosted form."""
+import hashlib
+import hmac
+import logging
+import os
+import re
+import secrets
+import time
+from urllib.parse import urlencode, urlparse, urlunparse, parse_qsl
+
+import jobber_meta
+
+log = logging.getLogger("quote_intake")
+
+UTM_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content")
+SERVICE_FORMS = {
+    "tv-mounting": "tv",
+    "media-walls": "media",
+    "speakers": "speakers",
+}
+RATE_LIMIT = 5
+RATE_WINDOW = 15 * 60
+HONEYPOT_FIELD = "company_website"
+
+
+def env(name, default=None):
+    value = os.environ.get(name)
+    return value if value not in (None, "") else default
+
+
+def dry_run():
+    return env("QUOTE_INTAKE_DRY_RUN") == "1"
+
+
+def clean(value, limit=200):
+    value = re.sub(r"\s+", " ", (value or "").strip())
+    return value[:limit]
+
+
+def digits(phone):
+    return re.sub(r"\D", "", phone or "")
+
+
+def split_name(name):
+    parts = clean(name, 80).split()
+    if not parts:
+        return "", ""
+    if len(parts) == 1:
+        return parts[0], parts[0]
+    return parts[0], " ".join(parts[1:])
+
+
+def parse_address(raw):
+    text = clean(raw, 200)
+    address = {
+        "street1": text,
+        "city": "",
+        "province": "Utah",
+        "postalCode": "",
+        "country": "United States",
+    }
+    match = re.match(
+        r"^(.*?),\s*([^,]+?)(?:,\s*|\s+)([A-Za-z]{2}|Utah)?\s*(\d{5}(?:-\d{4})?)?$",
+        text,
+        re.I,
+    )
+    if match:
+        address["street1"] = match.group(1).strip() or text
+        address["city"] = match.group(2).strip()
+        if match.group(3):
+            address["province"] = match.group(3).strip()
+        if match.group(4):
+            address["postalCode"] = match.group(4)
+    return address
+
+
+def collect_utms(form):
+    params = {}
+    for key in UTM_KEYS:
+        value = clean(form.get(key), 200)
+        if value and "{{" not in value:
+            params[key] = value
+    if "utm_source" not in params:
+        params["utm_source"] = "Website"
+        params.setdefault("utm_medium", "direct")
+    return params
+
+
+def validate(form):
+    errors = {}
+    name = clean(form.get("name"), 80)
+    phone = clean(form.get("phone"), 40)
+    email = clean(form.get("email"), 120).lower()
+    address = clean(form.get("address"), 200)
+    details = clean(form.get("details"), 200)
+    if len(name) < 2:
+        errors["name"] = "Please enter your name."
+    if len(digits(phone)) < 10:
+        errors["phone"] = "Please enter a 10-digit phone number."
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        errors["email"] = "Please enter a valid email address."
+    if len(address) < 5:
+        errors["address"] = "Please enter the service address."
+    return {
+        "name": name,
+        "phone": phone,
+        "email": email,
+        "address": address,
+        "details": details,
+        "service": SERVICE_FORMS.get(clean(form.get("service"), 40), "tv"),
+        "utms": collect_utms(form),
+    }, errors
+
+
+def csrf_token(session):
+    token = session.get("quote_csrf")
+    if not token:
+        token = secrets.token_urlsafe(24)
+        session["quote_csrf"] = token
+    return token
+
+
+def csrf_ok(session, supplied):
+    expected = session.get("quote_csrf") or ""
+    return bool(expected) and bool(supplied) and hmac.compare_digest(expected, supplied)
+
+
+def client_ip(request):
+    forwarded = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    return forwarded or (request.remote_addr or "unknown")
+
+
+def _ensure_rate_table(store):
+    with store._lock, store._connect() as conn:
+        cur = conn.cursor()
+        cur.execute(
+            "CREATE TABLE IF NOT EXISTS quote_rate (ip TEXT, submitted_at BIGINT)"
+        )
+        conn.commit()
+
+
+def rate_limited(ip):
+    store = jobber_meta.store()
+    _ensure_rate_table(store)
+    cutoff = int(time.time()) - RATE_WINDOW
+    with store._lock, store._connect() as conn:
+        cur = conn.cursor()
+        cur.execute(store._q("DELETE FROM quote_rate WHERE submitted_at < ?"), (cutoff,))
+        cur.execute(store._q("SELECT COUNT(*) FROM quote_rate WHERE ip = ?"), (ip,))
+        count = cur.fetchone()[0]
+        conn.commit()
+    return count >= RATE_LIMIT
+
+
+def record_attempt(ip):
+    store = jobber_meta.store()
+    _ensure_rate_table(store)
+    with store._lock, store._connect() as conn:
+        cur = conn.cursor()
+        cur.execute(
+            store._q("INSERT INTO quote_rate (ip, submitted_at) VALUES (?, ?)"),
+            (ip, int(time.time())),
+        )
+        conn.commit()
+
+
+def _phones_match(left, right):
+    a, b = digits(left), digits(right)
+    if len(a) >= 10:
+        a = a[-10:]
+    if len(b) >= 10:
+        b = b[-10:]
+    return bool(a) and a == b
+
+
+def _emails_match(left, right):
+    return bool(left) and (left or "").strip().lower() == (right or "").strip().lower()
+
+
+CLIENT_SEARCH = """
+query($term: String!) {
+  clients(first: 10, searchTerm: $term) {
+    nodes {
+      id firstName lastName
+      emails { address }
+      phones { number }
+      clientProperties(first: 10) {
+        nodes { id address { street1 city postalCode } }
+      }
+    }
+  }
+}
+"""
+
+CLIENT_CREATE = """
+mutation($input: ClientCreateInput!) {
+  clientCreate(input: $input) {
+    client {
+      id
+      clientProperties(first: 1) { nodes { id } }
+    }
+    userErrors { message path }
+  }
+}
+"""
+
+PROPERTY_CREATE = """
+mutation($clientId: EncodedId!, $input: PropertyCreateInput!) {
+  propertyCreate(clientId: $clientId, input: $input) {
+    properties { id }
+    userErrors { message path }
+  }
+}
+"""
+
+REQUEST_CREATE = """
+mutation($input: RequestCreateInput!) {
+  requestCreate(input: $input) {
+    request { id }
+    userErrors { message path }
+  }
+}
+"""
+
+REQUEST_NOTE = """
+mutation($requestId: EncodedId!, $input: RequestCreateNoteInput!) {
+  requestCreateNote(requestId: $requestId, input: $input) {
+    requestNote { id }
+    userErrors { message path }
+  }
+}
+"""
+
+CUSTOM_FIELDS = """
+query {
+  customFieldConfigurations(first: 30) {
+    nodes { id label }
+  }
+}
+"""
+
+
+def _user_errors(payload, key):
+    errors = ((payload or {}).get(key) or {}).get("userErrors") or []
+    if errors:
+        raise jobber_meta.JobberError(errors[0].get("message") or "Jobber rejected the request")
+
+
+def find_client(email, phone):
+    seen = {}
+    for term in (email, digits(phone)[-10:], phone):
+        if not term:
+            continue
+        data = jobber_meta.graphql(CLIENT_SEARCH, {"term": term})
+        for node in ((data.get("clients") or {}).get("nodes") or []):
+            seen[node["id"]] = node
+    email_match = None
+    phone_match = None
+    for node in seen.values():
+        emails = [item.get("address") for item in (node.get("emails") or [])]
+        phones = [item.get("number") for item in (node.get("phones") or [])]
+        if any(_emails_match(email, item) for item in emails):
+            email_match = node
+            break
+        if any(_phones_match(phone, item) for item in phones):
+            phone_match = phone_match or node
+    return email_match or phone_match
+
+
+def _utm_custom_fields(utms):
+    try:
+        data = jobber_meta.graphql(CUSTOM_FIELDS, {})
+    except Exception:
+        return []
+    wanted = {
+        "utm_source": utms.get("utm_source"),
+        "utm_medium": utms.get("utm_medium"),
+        "utm_campaign": utms.get("utm_campaign"),
+        "referred by": utms.get("utm_source"),
+    }
+    fields = []
+    for node in ((data.get("customFieldConfigurations") or {}).get("nodes") or []):
+        label = (node.get("label") or "").strip().lower()
+        value = wanted.get(label)
+        if value:
+            fields.append({
+                "customFieldConfigurationId": node["id"],
+                "valueText": value,
+            })
+    return fields
+
+
+def create_client(lead):
+    first, last = split_name(lead["name"])
+    address = parse_address(lead["address"])
+    payload = {
+        "firstName": first,
+        "lastName": last,
+        "emails": [{"address": lead["email"], "description": "MAIN", "primary": True}],
+        "phones": [{
+            "number": lead["phone"],
+            "description": "MAIN",
+            "primary": True,
+            "smsAllowed": True,
+        }],
+        "properties": [{"address": address}],
+        "billingAddress": address,
+    }
+    custom = _utm_custom_fields(lead["utms"])
+    if custom:
+        payload["customFields"] = custom
+    data = jobber_meta.graphql(CLIENT_CREATE, {"input": payload})
+    _user_errors(data, "clientCreate")
+    client = (data.get("clientCreate") or {}).get("client") or {}
+    props = ((client.get("clientProperties") or {}).get("nodes") or [])
+    return client.get("id"), (props[0]["id"] if props else None)
+
+
+def ensure_property(client, address_text):
+    address = parse_address(address_text)
+    street = (address.get("street1") or "").lower()
+    for node in ((client.get("clientProperties") or {}).get("nodes") or []):
+        existing = ((node.get("address") or {}).get("street1") or "").lower()
+        if street and existing and (street in existing or existing in street):
+            return node["id"]
+    data = jobber_meta.graphql(PROPERTY_CREATE, {
+        "clientId": client["id"],
+        "input": {"properties": [{"address": address}]},
+    })
+    _user_errors(data, "propertyCreate")
+    props = ((data.get("propertyCreate") or {}).get("properties") or [])
+    return props[0]["id"] if props else None
+
+
+def request_title(service):
+    return {
+        "tv": "Website quote: TV mounting",
+        "media": "Website quote: media wall",
+        "speakers": "Website quote: speakers",
+    }.get(service, "Website quote")
+
+
+def request_note(lead):
+    utm_lines = [f"{key}: {value}" for key, value in lead["utms"].items()]
+    lines = [
+        "Website step-1 quote request",
+        f"Name: {lead['name']}",
+        f"Phone: {lead['phone']}",
+        f"Email: {lead['email']}",
+        f"Address: {lead['address']}",
+    ]
+    if lead.get("details"):
+        lines.append(f"Need: {lead['details']}")
+    lines.append("Lead source:")
+    lines.extend(utm_lines)
+    return "\n".join(lines)
+
+
+def create_request(client_id, property_id, lead):
+    payload = {
+        "clientId": client_id,
+        "title": request_title(lead["service"]),
+        "source": "EXTERNAL",
+    }
+    if property_id:
+        payload["propertyId"] = property_id
+    note = request_note(lead)
+    payload["assessment"] = {"instructions": note}
+    try:
+        data = jobber_meta.graphql(REQUEST_CREATE, {"input": payload})
+        _user_errors(data, "requestCreate")
+    except jobber_meta.JobberError:
+        payload.pop("assessment", None)
+        data = jobber_meta.graphql(REQUEST_CREATE, {"input": payload})
+        _user_errors(data, "requestCreate")
+    request_id = ((data.get("requestCreate") or {}).get("request") or {}).get("id")
+    if not request_id:
+        raise jobber_meta.JobberError("Jobber did not return a request id")
+    try:
+        note_data = None
+        last_error = None
+        for field in ("message", "note", "text"):
+            try:
+                note_data = jobber_meta.graphql(REQUEST_NOTE, {
+                    "requestId": request_id,
+                    "input": {field: note},
+                })
+                _user_errors(note_data, "requestCreateNote")
+                last_error = None
+                break
+            except Exception as exc:
+                last_error = exc
+        if last_error:
+            raise last_error
+    except Exception as exc:
+        log.warning("Jobber request note was not saved: %s", exc)
+    return request_id
+
+
+def capture_lead(lead):
+    if dry_run():
+        return {"client_id": "dry-run", "request_id": "dry-run", "created_client": False}
+    existing = find_client(lead["email"], lead["phone"])
+    created = False
+    if existing:
+        client_id = existing["id"]
+        property_id = ensure_property(existing, lead["address"])
+    else:
+        client_id, property_id = create_client(lead)
+        created = True
+        if not client_id:
+            raise jobber_meta.JobberError("Jobber did not return a client id")
+    request_id = create_request(client_id, property_id, lead)
+    return {"client_id": client_id, "request_id": request_id, "created_client": created}
+
+
+def jobber_form_url(base_url, utms):
+    parsed = urlparse(base_url)
+    query = dict(parse_qsl(parsed.query, keep_blank_values=True))
+    for key in UTM_KEYS:
+        query.pop(key, None)
+        if utms.get(key):
+            query[key] = utms[key]
+    return urlunparse(parsed._replace(query=urlencode(query)))
+
+
+def send_meta_lead(lead, event_id, request_ip, user_agent):
+    token = env("META_CAPI_TOKEN")
+    if not token or dry_run():
+        return
+    first, last = split_name(lead["name"])
+    address = parse_address(lead["address"])
+    event = {
+        "event_name": "Lead",
+        "event_time": int(time.time()),
+        "event_id": event_id,
+        "action_source": "website",
+        "event_source_url": "https://www.southernutahtvmounting.com/quote",
+        "user_data": jobber_meta.build_user_data({
+            "email": lead["email"],
+            "phone": lead["phone"],
+            "first_name": first,
+            "last_name": last,
+            "city": address.get("city"),
+            "state": address.get("province"),
+            "zip": address.get("postalCode"),
+            "country": "us",
+        }),
+        "custom_data": {
+            "content_name": "Quote Request",
+            "lead_source": lead["utms"].get("utm_source") or "Website",
+        },
+    }
+    if request_ip and request_ip != "unknown":
+        event["user_data"]["client_ip_address"] = request_ip
+    if user_agent:
+        event["user_data"]["client_user_agent"] = user_agent
+    try:
+        jobber_meta.send_to_meta(event)
+    except Exception as exc:
+        log.warning("Meta CAPI Lead was not sent: %s", exc)

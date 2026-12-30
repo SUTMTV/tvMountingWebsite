@@ -117,12 +117,22 @@
     save(make({}, 'Website', 'direct'));
   }
 
+  function fillForm(data) {
+    if (!data || !data.params) return;
+    document.querySelectorAll('[data-lead-utm]').forEach(function (input) {
+      if (!input || !input.getAttribute) return;
+      var key = input.getAttribute('data-lead-utm');
+      input.value = data.params[key] || '';
+    });
+  }
+
   function apply() {
     try {
       var data = current || load();
       if (!data) return;
       var latest = load();
       if (latest && latest.time > data.time) data = current = latest;
+      fillForm(data);
       document.querySelectorAll('a[href]').forEach(function (link) {
         var url;
         try { url = new URL(link.href, window.location.href); } catch (e) { return; }
