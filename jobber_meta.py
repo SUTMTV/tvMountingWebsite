@@ -312,8 +312,20 @@ def graphql(query, variables):
         raise JobberError(f"GraphQL HTTP {resp.status_code}")
     body = resp.json()
     if body.get("errors"):
-        raise JobberError("GraphQL errors: " + ", ".join(
-            str(e.get("extensions", {}).get("code") or "error") for e in body["errors"]))
+        parts = []
+        for err in body["errors"]:
+            message = err.get("message") or "error"
+            path = err.get("path")
+            problems = (err.get("extensions") or {}).get("problems") or []
+            detail = message
+            if path:
+                detail += " path=" + ".".join(str(p) for p in path)
+            if problems:
+                detail += " problems=" + "; ".join(
+                    (p.get("explanation") or p.get("message") or "") for p in problems
+                )
+            parts.append(detail)
+        raise JobberError("GraphQL errors: " + " | ".join(parts))
     return body.get("data") or {}
 
 

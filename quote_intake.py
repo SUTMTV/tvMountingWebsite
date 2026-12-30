@@ -53,24 +53,37 @@ def split_name(name):
 def parse_address(raw):
     text = clean(raw, 200)
     address = {
-        "street1": text,
+        "street1": "",
         "city": "",
         "province": "Utah",
         "postalCode": "",
         "country": "United States",
     }
+    # "St. George, UT 84790" has no street. Do not treat the city as street1.
+    city_state_zip = re.match(
+        r"^([^,]+),\s*([A-Za-z]{2}|Utah)\s+(\d{5}(?:-\d{4})?)$",
+        text,
+        re.I,
+    )
+    if city_state_zip:
+        address["city"] = city_state_zip.group(1).strip()
+        address["province"] = city_state_zip.group(2).strip()
+        address["postalCode"] = city_state_zip.group(3)
+        return address
     match = re.match(
         r"^(.*?),\s*([^,]+?)(?:,\s*|\s+)([A-Za-z]{2}|Utah)?\s*(\d{5}(?:-\d{4})?)?$",
         text,
         re.I,
     )
     if match:
-        address["street1"] = match.group(1).strip() or text
+        address["street1"] = match.group(1).strip()
         address["city"] = match.group(2).strip()
         if match.group(3):
             address["province"] = match.group(3).strip()
         if match.group(4):
             address["postalCode"] = match.group(4)
+        return address
+    address["street1"] = text
     return address
 
 
@@ -303,9 +316,18 @@ def create_client(lead):
             "primary": True,
             "smsAllowed": True,
         }],
-        "properties": [{"address": address}],
         "billingAddress": address,
     }
+    if address.get("street1"):
+        payload["properties"] = [{"address": address}]
+    else:
+        payload["properties"] = [{"address": {
+            "street1": lead["address"],
+            "city": address.get("city") or "",
+            "province": address.get("province") or "Utah",
+            "postalCode": address.get("postalCode") or "",
+            "country": "United States",
+        }}]
     custom = _utm_custom_fields(lead["utms"])
     if custom:
         payload["customFields"] = custom
@@ -319,10 +341,21 @@ def create_client(lead):
 def ensure_property(client, address_text):
     address = parse_address(address_text)
     street = (address.get("street1") or "").lower()
+    city = (address.get("city") or "").lower()
+    postal = address.get("postalCode") or ""
     for node in ((client.get("clientProperties") or {}).get("nodes") or []):
-        existing = ((node.get("address") or {}).get("street1") or "").lower()
-        if street and existing and (street in existing or existing in street):
+        existing = node.get("address") or {}
+        existing_street = (existing.get("street1") or "").lower()
+        existing_city = (existing.get("city") or "").lower()
+        existing_zip = existing.get("postalCode") or ""
+        if street and existing_street and (street in existing_street or existing_street in street):
             return node["id"]
+        if not street and postal and existing_zip == postal and (not city or city == existing_city):
+            return node["id"]
+    # A city/ZIP-only address is not a street. Reuse a matching property when we
+    # can; otherwise create the request on the client without a new property.
+    if not street:
+        return None
     data = jobber_meta.graphql(PROPERTY_CREATE, {
         "clientId": client["id"],
         "input": {"properties": [{"address": address}]},
@@ -357,10 +390,12 @@ def request_note(lead):
 
 
 def create_request(client_id, property_id, lead):
+    # Authenticated Jobber apps cannot set RequestCreateInput.source; that field
+    # is hidden and the API rejects the mutation. leadSource is the writable field.
     payload = {
         "clientId": client_id,
         "title": request_title(lead["service"]),
-        "source": "EXTERNAL",
+        "leadSource": (lead.get("utms") or {}).get("utm_source") or "Website",
     }
     if property_id:
         payload["propertyId"] = property_id
@@ -369,7 +404,8 @@ def create_request(client_id, property_id, lead):
     try:
         data = jobber_meta.graphql(REQUEST_CREATE, {"input": payload})
         _user_errors(data, "requestCreate")
-    except jobber_meta.JobberError:
+    except jobber_meta.JobberError as exc:
+        log.warning("Jobber requestCreate with assessment failed: %s", exc)
         payload.pop("assessment", None)
         data = jobber_meta.graphql(REQUEST_CREATE, {"input": payload})
         _user_errors(data, "requestCreate")
