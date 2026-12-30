@@ -312,8 +312,20 @@ def graphql(query, variables):
         raise JobberError(f"GraphQL HTTP {resp.status_code}")
     body = resp.json()
     if body.get("errors"):
-        raise JobberError("GraphQL errors: " + ", ".join(
-            str(e.get("extensions", {}).get("code") or "error") for e in body["errors"]))
+        parts = []
+        for err in body["errors"]:
+            message = err.get("message") or "error"
+            path = err.get("path")
+            problems = (err.get("extensions") or {}).get("problems") or []
+            detail = message
+            if path:
+                detail += " path=" + ".".join(str(p) for p in path)
+            if problems:
+                detail += " problems=" + "; ".join(
+                    (p.get("explanation") or p.get("message") or "") for p in problems
+                )
+            parts.append(detail)
+        raise JobberError("GraphQL errors: " + " | ".join(parts))
     return body.get("data") or {}
 
 
@@ -592,9 +604,9 @@ def jobber_status():
 
 
 def init_app(app):
-    secret = env("FLASK_SECRET_KEY") or env("JOBBER_CLIENT_SECRET")
-    if secret:
-        app.secret_key = hashlib.sha256(("flask-session:" + secret).encode()).hexdigest()
-    app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_SAMESITE="Lax",
+    secret = env("FLASK_SECRET_KEY") or env("JOBBER_CLIENT_SECRET") or "southern-utah-tv-quote"
+    app.secret_key = hashlib.sha256(("flask-session:" + secret).encode()).hexdigest()
+    # Render terminates TLS; local HTTP testing still needs the session cookie.
+    app.config.update(SESSION_COOKIE_SECURE=bool(env("RENDER")), SESSION_COOKIE_SAMESITE="Lax",
                       SESSION_COOKIE_HTTPONLY=True)
     app.register_blueprint(bp)
