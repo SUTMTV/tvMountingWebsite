@@ -31,14 +31,15 @@
                     {% if field.type == "note" %}
                     <p class="quote-field-note">{{ field.label }}</p>
                     {% elif field.type == "photos" %}
-                    <div class="form-group">
+                    <div class="form-group{% if form_errors.get('photos') %} is-invalid{% endif %}" id="quote-field-photos">
                         <label for="quote-photos">{{ field.label }} <span class="quote-optional">optional, up to 10</span></label>
-                        <input id="quote-photos" name="photos" type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.heic,.pdf,image/jpeg,image/png,image/gif,image/webp,image/avif,image/heic,application/pdf" multiple>
+                        <input id="quote-photos" name="photos" type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.heic,.heif,.pdf,image/jpeg,image/png,image/gif,image/webp,image/avif,image/heic,image/heif,application/pdf" multiple>
                         {% if form_errors.get("photos") %}<span class="quote-field-error">{{ form_errors.get("photos") }}</span>{% endif %}
                     </div>
                     {% elif field.type == "multi" %}
-                    <fieldset class="form-group quote-choice-group">
-                        <legend>{{ field.label }}{% if not field.required %} <span class="quote-optional">optional</span>{% endif %}</legend>
+                    <fieldset class="form-group quote-choice-group{% if form_errors.get(field.name) %} is-invalid{% endif %}" id="quote-field-{{ field.name }}" {% if field.required %}data-required="multi"{% endif %}>
+                        <legend>{{ field.label }}{% if field.required %} <span class="quote-required">Required</span>{% else %} <span class="quote-optional">optional, select all that apply</span>{% endif %}</legend>
+                        {% if field.required %}<p class="quote-field-note">Select all that apply. Choose at least one.</p>{% endif %}
                         {% for option in field.options %}
                         <label class="checkbox-item">
                             <input type="checkbox" name="{{ field.name }}" value="{{ option }}" {% if form_values.getlist is defined and option in form_values.getlist(field.name) %}checked{% endif %}>
@@ -48,8 +49,8 @@
                         {% if form_errors.get(field.name) %}<span class="quote-field-error">{{ form_errors.get(field.name) }}</span>{% endif %}
                     </fieldset>
                     {% elif field.type == "radio" %}
-                    <fieldset class="form-group quote-choice-group">
-                        <legend>{{ field.label }}{% if not field.required %} <span class="quote-optional">optional</span>{% endif %}</legend>
+                    <fieldset class="form-group quote-choice-group{% if form_errors.get(field.name) %} is-invalid{% endif %}" id="quote-field-{{ field.name }}" {% if field.required %}data-required="one"{% endif %}>
+                        <legend>{{ field.label }}{% if field.required %} <span class="quote-required">Required</span>{% else %} <span class="quote-optional">optional</span>{% endif %}</legend>
                         {% for option in field.options %}
                         <label class="checkbox-item">
                             <input type="radio" name="{{ field.name }}" value="{{ option }}" {% if form_values.get(field.name) == option %}checked{% endif %}>
@@ -59,7 +60,7 @@
                         {% if form_errors.get(field.name) %}<span class="quote-field-error">{{ form_errors.get(field.name) }}</span>{% endif %}
                     </fieldset>
                     {% elif field.type == "select" %}
-                    <div class="form-group">
+                    <div class="form-group" id="quote-field-{{ field.name }}">
                         <label for="quote-{{ field.name }}">{{ field.label }}{% if not field.required %} <span class="quote-optional">optional</span>{% endif %}</label>
                         <select id="quote-{{ field.name }}" name="{{ field.name }}">
                             <option value="">Choose an option</option>
@@ -70,8 +71,8 @@
                         {% if form_errors.get(field.name) %}<span class="quote-field-error">{{ form_errors.get(field.name) }}</span>{% endif %}
                     </div>
                     {% elif field.type == "textarea" %}
-                    <div class="form-group">
-                        <label for="quote-{{ field.name }}">{{ field.label }}{% if not field.required %} <span class="quote-optional">optional</span>{% endif %}</label>
+                    <div class="form-group{% if form_errors.get(field.name) %} is-invalid{% endif %}" id="quote-field-{{ field.name }}" {% if field.required %}data-required="text"{% endif %}>
+                        <label for="quote-{{ field.name }}">{{ field.label }}{% if field.required %} <span class="quote-required">Required</span>{% else %} <span class="quote-optional">optional</span>{% endif %}</label>
                         <textarea id="quote-{{ field.name }}" name="{{ field.name }}" rows="4" maxlength="2000">{{ form_values.get(field.name, "") }}</textarea>
                         {% if form_errors.get(field.name) %}<span class="quote-field-error">{{ form_errors.get(field.name) }}</span>{% endif %}
                     </div>
@@ -85,6 +86,7 @@
                 {% endfor %}
                 <button class="btn_one submit-quote-btn" type="submit">Send project details</button>
             </form>
+            <script src="{{ url_for('static', filename='quote-details.js', v='20261230step2b') }}"></script>
             {% endif %}
         </div>
         <figure class="quote-trust">

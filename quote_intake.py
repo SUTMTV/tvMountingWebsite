@@ -245,6 +245,15 @@ mutation($requestId: EncodedId!, $input: RequestCreateNoteInput!) {
 }
 """
 
+REQUEST_EDIT = """
+mutation($requestId: EncodedId!, $input: RequestEditInput!) {
+  requestEdit(requestId: $requestId, input: $input) {
+    request { id title }
+    userErrors { message path }
+  }
+}
+"""
+
 CUSTOM_FIELDS = """
 query {
   customFieldConfigurations(first: 30) {
@@ -401,15 +410,10 @@ def create_request(client_id, property_id, lead):
     if property_id:
         payload["propertyId"] = property_id
     note = request_note(lead)
-    payload["assessment"] = {"instructions": note}
-    try:
-        data = jobber_meta.graphql(REQUEST_CREATE, {"input": payload})
-        _user_errors(data, "requestCreate")
-    except jobber_meta.JobberError as exc:
-        log.warning("Jobber requestCreate with assessment failed: %s", exc)
-        payload.pop("assessment", None)
-        data = jobber_meta.graphql(REQUEST_CREATE, {"input": payload})
-        _user_errors(data, "requestCreate")
+    # Do not create an assessment. An assessment moves the request out of New
+    # and into the unscheduled/assessment state, unlike hosted-form requests.
+    data = jobber_meta.graphql(REQUEST_CREATE, {"input": payload})
+    _user_errors(data, "requestCreate")
     request_id = ((data.get("requestCreate") or {}).get("request") or {}).get("id")
     if not request_id:
         raise jobber_meta.JobberError("Jobber did not return a request id")
@@ -500,15 +504,56 @@ def collect_details(service, form):
             values = [value for value in values if value in field["options"]]
             answers[field["name"]] = values
             if field["required"] and not values:
-                errors[field["name"]] = "Required"
+                errors[field["name"]] = "Choose at least one option."
         else:
             value = clean(form.get(field["name"]), 2000 if field["type"] == "textarea" else 300)
             if field["type"] in ("radio", "select") and value and value not in field["options"]:
                 value = ""
             answers[field["name"]] = value
             if field["required"] and not value:
-                errors[field["name"]] = "Required"
+                errors[field["name"]] = "Please answer this question."
     return answers, errors
+
+
+def details_title(service, answers):
+    base = request_title({
+        "tv-mounting": "tv",
+        "media-walls": "media",
+        "speakers": "speakers",
+    }.get(service, "tv"))
+    bits = []
+    if service == "media-walls":
+        if answers.get("package"):
+            bits.append(answers["package"].split(" (Starting")[0])
+        if answers.get("timeline"):
+            bits.append(answers["timeline"])
+    elif service == "speakers":
+        installing = answers.get("installing") or []
+        if installing:
+            bits.append(", ".join(installing[:2]))
+        elif answers.get("project_info"):
+            bits.append(answers["project_info"][:60])
+    else:
+        counts = answers.get("tv_count") or []
+        sizes = answers.get("tv_size") or []
+        places = answers.get("install_location") or []
+        mounts = answers.get("mount_supply") or []
+        if counts:
+            bits.append(counts[0] + (" TV" if counts[0] == "1" else " TVs"))
+        if sizes:
+            bits.append(sizes[0])
+        if places:
+            bits.append(places[0])
+        if mounts:
+            mount = mounts[0]
+            if "MantelMount" in mount or "Drop-Down" in mount:
+                bits.append("MantelMount")
+            elif "already have" in mount:
+                bits.append("own mount")
+            else:
+                bits.append(mount.replace("Supply ", ""))
+    title = base if not bits else base + " – " + ", ".join(bits)
+    return title[:140]
 
 
 def details_note(service, answers, photo_urls):
@@ -519,9 +564,13 @@ def details_note(service, answers, photo_urls):
             continue
         value = answers.get(field["name"])
         if isinstance(value, list):
-            shown = ", ".join(value) if value else "—"
+            if not value:
+                continue
+            shown = ", ".join(value)
         else:
-            shown = value or "—"
+            if not value:
+                continue
+            shown = value
         lines.append(f"{field['label']}: {shown}")
     if photo_urls:
         lines.append("Photos:")
@@ -529,6 +578,43 @@ def details_note(service, answers, photo_urls):
     else:
         lines.append("Photos: —")
     return "\n".join(lines)
+
+
+HEIF_BRANDS = {b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"hevm", b"hevs"}
+HEIF_GENERIC_BRANDS = {b"mif1", b"msf1", b"heif"}
+AVIF_BRANDS = {b"avif", b"avis"}
+
+
+def _ftyp_brands(data):
+    if len(data) < 12 or data[4:8] != b"ftyp":
+        return set()
+    brands = {data[8:12]}
+    end = min(len(data), 64)
+    for offset in range(16, end - 3, 4):
+        brands.add(data[offset:offset + 4])
+    return brands
+
+
+def sniff_upload_type(data):
+    """Return an allowed content type from magic bytes, or None."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"%PDF"):
+        return "application/pdf"
+    if data.startswith(b"GIF87a") or data.startswith(b"GIF89a"):
+        return "image/gif"
+    if len(data) >= 12 and data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "image/webp"
+    brands = _ftyp_brands(data)
+    if brands & AVIF_BRANDS:
+        return "image/avif"
+    if brands & HEIF_BRANDS:
+        return "image/heic"
+    if brands & HEIF_GENERIC_BRANDS:
+        return "image/heif"
+    return None
 
 
 def save_photos(request_id, files):
@@ -540,12 +626,13 @@ def save_photos(request_id, files):
     store = jobber_meta.store()
     _ensure_photo_table(store)
     for item in chosen:
-        content_type = (item.mimetype or "").split(";")[0].strip().lower()
-        if content_type not in PHOTO_TYPES:
-            errors.append(item.filename)
-            continue
         data = item.read(MAX_PHOTO_BYTES + 1)
         if not data or len(data) > MAX_PHOTO_BYTES:
+            errors.append(item.filename)
+            continue
+        # Filename and the browser MIME type are not enough to accept a file.
+        content_type = sniff_upload_type(data)
+        if content_type not in PHOTO_TYPES:
             errors.append(item.filename)
             continue
         token = secrets.token_urlsafe(18)
@@ -589,7 +676,10 @@ def submit_details(request_id, service, answers, photo_urls):
     note = details_note(service, answers, photo_urls)
     if dry_run() or not request_id or request_id == "dry-run":
         return note
-    payload = {"message": note}
+    # Jobber can set requestDetails only when the request is created. Step 2
+    # happens later, and requestEdit cannot write form answers, so the answers
+    # go on a pinned note and a short request title.
+    payload = {"message": note, "pinned": True}
     if photo_urls:
         payload["attachments"] = [{"url": url} for url in photo_urls]
     try:
@@ -604,9 +694,17 @@ def submit_details(request_id, service, answers, photo_urls):
         log.warning("Jobber photo attachments were not saved: %s", exc)
         data = jobber_meta.graphql(REQUEST_NOTE, {
             "requestId": request_id,
-            "input": {"message": note},
+            "input": {"message": note, "pinned": True},
         })
         _user_errors(data, "requestCreateNote")
+    try:
+        edited = jobber_meta.graphql(REQUEST_EDIT, {
+            "requestId": request_id,
+            "input": {"title": details_title(service, answers)},
+        })
+        _user_errors(edited, "requestEdit")
+    except Exception as exc:
+        log.warning("Jobber request title was not updated: %s", exc)
     return note
 
 

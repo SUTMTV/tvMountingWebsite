@@ -427,6 +427,7 @@ def quote_continue():
         return _quote_continue_page(handoff, fire_conversions=True)
 
     if not quote_intake.csrf_ok(session, request.form.get("csrf_token")):
+        app.logger.warning("Quote step 2 validation failed: csrf")
         return _quote_continue_page(
             handoff, False, request.form, {}, "Please submit the form again.", 400
         )
@@ -438,8 +439,13 @@ def quote_continue():
     if photo_error:
         errors["photos"] = photo_error
     if errors:
+        # Field names only. Do not log posted answers or contact details.
+        app.logger.warning(
+            "Quote step 2 validation failed: %s",
+            ", ".join(sorted(errors)),
+        )
         return _quote_continue_page(
-            handoff, False, request.form, errors, "Please fix the highlighted fields.", 400
+            handoff, False, request.form, errors, "Please answer the highlighted questions.", 400
         )
     photo_urls = [
         SITE_ORIGIN + url_for("quote_photo", token=photo["token"])
@@ -466,10 +472,18 @@ def quote_photo(token):
     photo = quote_intake.load_photo(token)
     if not photo:
         abort(404)
+    content_type = quote_intake.sniff_upload_type(photo["data"])
+    if not content_type:
+        abort(404)
+    filename = "".join(ch for ch in (photo["filename"] or "upload") if ch not in "\r\n\"")
+    disposition = "inline" if content_type.startswith("image/") else "attachment"
     return Response(
         photo["data"],
-        mimetype=photo["content_type"],
-        headers={"Content-Disposition": f"inline; filename=\"{photo['filename']}\""},
+        mimetype=content_type,
+        headers={
+            "Content-Disposition": f'{disposition}; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

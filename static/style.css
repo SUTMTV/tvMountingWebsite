@@ -1648,6 +1648,25 @@ a {
     font-size: 0.9rem;
 }
 
+.quote-required {
+    color: #9b2c2c;
+    font-weight: 700;
+}
+
+.quote-choice-group.is-invalid,
+.form-group.is-invalid {
+    padding: 0.75rem;
+    border: 2px solid #9b2c2c;
+    border-radius: var(--radius-sm);
+    background: #fff5f5;
+}
+
+.quote-choice-group.is-invalid .quote-field-error,
+.form-group.is-invalid .quote-field-error {
+    margin-top: 0.55rem;
+    font-weight: 700;
+}
+
 .quote-form-error {
     margin: 0 0 1rem;
     text-align: center;

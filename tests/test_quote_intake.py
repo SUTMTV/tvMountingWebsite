@@ -1,3 +1,5 @@
+import logging
+
 import pytest
 
 import jobber_meta
@@ -197,6 +199,7 @@ def test_request_create_omits_hidden_source_field(monkeypatch):
         if "requestCreate(" in query or "requestCreate(input" in query:
             captured["input"] = variables["input"]
             assert "source" not in variables["input"]
+            assert "assessment" not in variables["input"]
             assert variables["input"]["leadSource"] == "Website"
             return {"requestCreate": {"request": {"id": "r1"}, "userErrors": []}}
         if "requestCreateNote" in query:
@@ -307,6 +310,151 @@ def test_step_two_failure_keeps_hosted_form_fallback(client, monkeypatch):
     assert JOBBER_QUOTE_URL in html
     assert "Continue to the full quote form" in html
     assert "generate_lead" not in html
+
+
+def test_step_two_validation_keeps_answers_and_names_the_missing_question(client, monkeypatch):
+    monkeypatch.setattr(
+        quote_intake, "capture_lead",
+        lambda lead: {"client_id": "c1", "request_id": "r1", "created_client": True},
+    )
+    client.post("/quote", data=_payload(client))
+    page = client.get("/quote/continue")
+    csrf = page.get_data(as_text=True).split('name="csrf_token" value="', 1)[1].split('"', 1)[0]
+    response = client.post("/quote/continue", data={
+        "csrf_token": csrf,
+        "tv_count": "1",
+        "tv_size": '86"-98"+',
+        "hide_cables": "No",
+    })
+    html = response.get_data(as_text=True)
+    assert response.status_code == 400
+    assert "Please answer the highlighted questions." in html
+    assert "Choose at least one option." in html
+    assert 'value="1" checked' in html or "value=\"1\" checked" in html
+    assert "86" in html and "checked" in html
+    assert 'id="quote-field-wall_material"' in html
+    assert "is-invalid" in html
+    assert "quote-details.js" in html
+
+
+def test_step_two_validation_logs_field_names_only(client, monkeypatch, caplog):
+    monkeypatch.setattr(
+        quote_intake, "capture_lead",
+        lambda lead: {"client_id": "c1", "request_id": "r1", "created_client": True},
+    )
+    client.post("/quote", data=_payload(client))
+    page = client.get("/quote/continue")
+    csrf = page.get_data(as_text=True).split('name="csrf_token" value="', 1)[1].split('"', 1)[0]
+    with caplog.at_level(logging.WARNING):
+        response = client.post("/quote/continue", data={
+            "csrf_token": csrf,
+            "tv_count": "1",
+            "tv_size": '86"-98"+',
+            "hide_cables": "No",
+        })
+    assert response.status_code == 400
+    logged = " ".join(record.getMessage() for record in caplog.records)
+    assert "Quote step 2 validation failed:" in logged
+    assert "wall_material" in logged
+    assert "install_location" in logged
+    assert "mount_supply" in logged
+    assert '86"-98"+' not in logged
+    assert "Alex Rivera" not in logged
+    assert "alex@example.com" not in logged
+    assert "(435) 555-0199" not in logged
+    assert "100 Main St" not in logged
+
+
+def test_step_two_pins_note_and_updates_title(monkeypatch):
+    calls = []
+
+    def fake_graphql(query, variables):
+        calls.append((query, variables))
+        if "requestCreateNote" in query:
+            assert variables["input"]["pinned"] is True
+            assert "86" in variables["input"]["message"]
+            return {"requestCreateNote": {"requestNote": {"id": "n2"}, "userErrors": []}}
+        if "requestEdit" in query:
+            assert "1 TV" in variables["input"]["title"]
+            assert "MantelMount" in variables["input"]["title"]
+            return {"requestEdit": {"request": {"id": "r1"}, "userErrors": []}}
+        raise AssertionError(query)
+
+    monkeypatch.setattr(jobber_meta, "graphql", fake_graphql)
+    answers = {
+        "tv_count": ["1"],
+        "tv_size": ['86"-98"+'],
+        "wall_material": ["Standard Drywall (studs)"],
+        "install_location": ["Above Fireplace"],
+        "hide_cables": "No",
+        "mount_supply": ["Supply Fireplace Drop-Down Mount (e.g., MantelMount)"],
+    }
+    quote_intake.submit_details("r1", "tv-mounting", answers, [])
+    assert any("requestEdit" in query for query, _ in calls)
+
+
+def _heic_bytes():
+    return b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic"
+
+
+def test_iphone_photo_without_mime_type_is_accepted(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    jobber_meta._store = jobber_meta.Store(database_url="", sqlite_path=str(tmp_path / "p.sqlite3"))
+
+    class Upload:
+        filename = "IMG_1001.HEIC"
+        mimetype = ""
+        def read(self, _limit):
+            return _heic_bytes()
+
+    saved, error = quote_intake.save_photos("r1", [Upload()])
+    assert error is None
+    assert saved[0]["content_type"] == "image/heic"
+
+
+def test_jpg_named_html_upload_is_rejected(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    jobber_meta._store = jobber_meta.Store(database_url="", sqlite_path=str(tmp_path / "html.sqlite3"))
+
+    class Upload:
+        filename = "photo.jpg"
+        mimetype = "image/jpeg"
+        def read(self, _limit):
+            return b"<html><body>not a photo</body></html>"
+
+    saved, error = quote_intake.save_photos("r1", [Upload()])
+    assert saved == []
+    assert error
+
+
+def test_photo_response_uses_sniffed_type_and_nosniff(client, tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    jobber_meta._store = jobber_meta.Store(database_url="", sqlite_path=str(tmp_path / "serve.sqlite3"))
+
+    class Jpeg:
+        filename = "wall.jpg"
+        mimetype = "application/octet-stream"
+        def read(self, _limit):
+            return b"\xff\xd8\xff\xe0" + b"jpeg-bytes"
+
+    class Pdf:
+        filename = "notes.pdf"
+        mimetype = ""
+        def read(self, _limit):
+            return b"%PDF-1.4 fake"
+
+    saved, error = quote_intake.save_photos("r1", [Jpeg(), Pdf()])
+    assert error is None
+    image = client.get("/quote/photos/" + saved[0]["token"])
+    assert image.status_code == 200
+    assert image.headers["Content-Type"].startswith("image/jpeg")
+    assert image.headers["X-Content-Type-Options"] == "nosniff"
+    assert image.headers["Content-Disposition"].startswith("inline;")
+    pdf = client.get("/quote/photos/" + saved[1]["token"])
+    assert pdf.status_code == 200
+    assert pdf.headers["Content-Type"].startswith("application/pdf")
+    assert pdf.headers["X-Content-Type-Options"] == "nosniff"
+    assert pdf.headers["Content-Disposition"].startswith("attachment;")
 
 
 def test_thank_you_still_fires_without_step_one(client):
