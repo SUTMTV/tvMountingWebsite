@@ -60,9 +60,13 @@ def test_step_one_creates_jobber_lead_and_hands_off(client, monkeypatch):
     handoff = client.get("/quote/continue")
     html = handoff.get_data(as_text=True)
     assert handoff.status_code == 200
-    assert JOBBER_QUOTE_URL in html
-    assert "utm_source=Facebook+Ads" in html
-    assert "utm_campaign=New+Leads" in html
+    assert "How many TV" in html
+    assert "TV Display Size" in html
+    assert 'name="name"' not in html
+    assert 'name="phone"' not in html
+    assert 'name="email"' not in html
+    assert 'name="address"' not in html
+    assert JOBBER_QUOTE_URL not in html
     assert "AW-17916285260/tPQfCJymy_sbEMyik99C" in html
     assert "generate_lead" in html
     assert "fbq('track', 'Lead'" in html
@@ -86,14 +90,14 @@ def test_media_wall_and_speaker_handoff_keep_dedicated_forms(client, monkeypatch
     )
     client.post("/quote", data=_payload(client, service="media-walls"))
     media = client.get("/quote/continue").get_data(as_text=True)
-    assert JOBBER_MEDIA_WALL_QUOTE_URL in media
-    assert "5479468" in media
-    assert "1419473" not in media
+    assert "Which media wall package are you interested in?" in media
+    assert "How many TV's?" not in media
+    assert JOBBER_MEDIA_WALL_QUOTE_URL not in media
 
     client.post("/quote?service=speakers", data=_payload(client, service="speakers"))
     speakers = client.get("/quote/continue").get_data(as_text=True)
-    assert JOBBER_SPEAKER_QUOTE_URL in speakers
-    assert "5479544" in speakers
+    assert "What are we installing?" in speakers
+    assert "Which media wall package are you interested in?" not in speakers
 
 
 def test_honeypot_does_not_create_a_lead(client, monkeypatch):
@@ -105,6 +109,7 @@ def test_honeypot_does_not_create_a_lead(client, monkeypatch):
     assert called == []
     assert "generate_lead" not in html
     assert JOBBER_QUOTE_URL in html
+    assert "How many TV's?" not in html
 
 
 def test_invalid_and_rate_limited_submissions(client, monkeypatch):
@@ -132,7 +137,7 @@ def test_jobber_failure_keeps_hosted_form_fallback(client, monkeypatch):
     html = response.get_data(as_text=True)
     assert response.status_code == 200
     assert JOBBER_QUOTE_URL in html
-    assert "Continue to project details" in html
+    assert "Continue to the full quote form" in html
     assert "generate_lead" not in html
 
 
@@ -232,6 +237,72 @@ def test_graphql_error_includes_message_and_path(monkeypatch):
         assert "Field is not defined on RequestCreateInput" in text
         assert "path=requestCreate" in text
         assert "source" in text
+
+
+def _tv_details():
+    return {
+        "tv_count": "1",
+        "tv_size": '55"-65"',
+        "wall_material": "Standard Drywall (studs)",
+        "install_location": "Above Fireplace",
+        "hide_cables": "Yes",
+        "mount_supply": "Supply tilting mount",
+        "tv_model": "Samsung 65",
+    }
+
+
+def test_step_two_updates_request_and_thank_you_skips_conversions(client, monkeypatch):
+    monkeypatch.setattr(
+        quote_intake, "capture_lead",
+        lambda lead: {"client_id": "c1", "request_id": "r1", "created_client": True},
+    )
+    saved = {}
+
+    def fake_submit(request_id, service, answers, photo_urls):
+        saved["request_id"] = request_id
+        saved["answers"] = answers
+        saved["photo_urls"] = photo_urls
+        return "note"
+
+    monkeypatch.setattr(quote_intake, "submit_details", fake_submit)
+    client.post("/quote", data=_payload(client))
+    page = client.get("/quote/continue")
+    csrf = page.get_data(as_text=True).split('name="csrf_token" value="', 1)[1].split('"', 1)[0]
+    payload = _tv_details()
+    payload["csrf_token"] = csrf
+    response = client.post("/quote/continue", data=payload, follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/thank-you")
+    assert saved["request_id"] == "r1"
+    assert saved["answers"]["tv_count"] == ["1"]
+    assert saved["answers"]["hide_cables"] == "Yes"
+
+    thank_you = client.get("/thank-you").get_data(as_text=True)
+    assert "!true" in thank_you
+    assert thank_you.count("generate_lead") == 1
+
+
+def test_step_two_failure_keeps_hosted_form_fallback(client, monkeypatch):
+    monkeypatch.setattr(
+        quote_intake, "capture_lead",
+        lambda lead: {"client_id": "c1", "request_id": "r1", "created_client": True},
+    )
+
+    def boom(*args, **kwargs):
+        raise jobber_meta.JobberError("nope")
+
+    monkeypatch.setattr(quote_intake, "submit_details", boom)
+    client.post("/quote", data=_payload(client))
+    page = client.get("/quote/continue")
+    csrf = page.get_data(as_text=True).split('name="csrf_token" value="', 1)[1].split('"', 1)[0]
+    payload = _tv_details()
+    payload["csrf_token"] = csrf
+    response = client.post("/quote/continue", data=payload)
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert JOBBER_QUOTE_URL in html
+    assert "Continue to the full quote form" in html
+    assert "generate_lead" not in html
 
 
 def test_thank_you_still_fires_without_step_one(client):
