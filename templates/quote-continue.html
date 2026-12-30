@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div id="content-container">
+    <div class="quote-layout">
+        <div id="quote-container" class="animated fadeIn">
+            <div class="quote-header">
+                <h1>You’re on the list</h1>
+                <p>We saved your contact details. Next, add TV size, wall type, and photos so we can price the job.</p>
+            </div>
+            <div class="quote-continue-actions">
+                <a href="{{ continue_url }}" class="btn_one submit-quote-btn" id="quote-continue-link">Continue to project details</a>
+            </div>
+        </div>
+        <figure class="quote-trust">
+            <img src="{{ url_for('static', filename='assets/quote-trust-install.jpg') }}" width="1400" height="1867" alt="Wall-mounted TV and soundbar above a media console in a Southern Utah home" loading="lazy" decoding="async">
+            <figcaption>Recent Southern Utah TV and soundbar install</figcaption>
+        </figure>
+    </div>
+</div>
+{% if fire_conversions %}
+<script>
+  (function () {
+    try {
+      sessionStorage.setItem('sutv_quote_converted', 'true');
+      sessionStorage.setItem('sutv_ga4_lead_sent', 'true');
+      sessionStorage.setItem('sutv_meta_lead_sent', 'true');
+      sessionStorage.setItem('sutv_lead_captured', 'true');
+    } catch (e) {}
+    if (typeof gtag === 'function') {
+      gtag('event', 'conversion', { send_to: 'AW-17916285260/tPQfCJymy_sbEMyik99C' });
+      gtag('event', 'generate_lead', {
+        send_to: 'G-3W68VT76BQ',
+        lead_source: 'quote_request',
+        page_path: window.location.pathname
+      });
+    }
+    if (typeof fbq === 'function') {
+      var metaEventId = {{ event_id|tojson }};
+      fbq('track', 'Lead', { content_name: 'Quote Request' }, { eventID: metaEventId });
+    }
+  })();
+</script>
+{% endif %}
+{% endblock %}
