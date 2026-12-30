@@ -160,6 +160,11 @@ def test_every_page_loads_tracking_script():
     client = app.test_client()
     for path in ["/", "/quote", "/media-walls", "/speaker-installation", "/contact", "/thank-you"]:
         html = client.get(path).get_data(as_text=True)
-        assert "lead-source.js?v=20261229lead1" in html
-        assert "clienthub.getjobber.com/hubs/" in html
+        assert "lead-source.js?v=20261230quote1" in html
+        if path == "/quote":
+            assert 'data-lead-utm="utm_source"' in html
+        elif path in ("/media-walls", "/speaker-installation", "/contact"):
+            assert "/quote" in html
+        else:
+            assert 'href="/quote"' in html
         assert "<iframe" not in html.lower()

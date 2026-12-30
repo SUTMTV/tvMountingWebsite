@@ -6,15 +6,54 @@
         <div id="quote-container" class="animated fadeIn">
             <div class="quote-header">
                 <h1>Get a Fast, Free Quote</h1>
-                <p>Tell us about your project and we’ll get back to you within 24 hours with an exact price.</p>
+                <p>Share your contact details first. Next you’ll add TV size, wall type, and photos.</p>
             </div>
-            <div style="text-align: center; padding: 24px 0;">
-                <a href="{{ JOBBER_QUOTE_URL }}"
-                   class="btn_one submit-quote-btn"
-                   >
-                    Get A Quote
-                </a>
-            </div>
+            {% if form_error %}
+            <p class="quote-form-error" role="alert">{{ form_error }}</p>
+            {% endif %}
+            <form class="quote-form" method="post" action="{{ url_for('quote') }}" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="service" value="{{ service }}">
+                <input type="hidden" name="utm_source" data-lead-utm="utm_source">
+                <input type="hidden" name="utm_medium" data-lead-utm="utm_medium">
+                <input type="hidden" name="utm_campaign" data-lead-utm="utm_campaign">
+                <input type="hidden" name="utm_term" data-lead-utm="utm_term">
+                <input type="hidden" name="utm_content" data-lead-utm="utm_content">
+                <div class="quote-hp" aria-hidden="true">
+                    <label for="company_website">Company website</label>
+                    <input type="text" id="company_website" name="company_website" tabindex="-1" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="quote-name">Name</label>
+                    <input id="quote-name" name="name" type="text" autocomplete="name" required maxlength="80" value="{{ form_values.get('name', '') }}">
+                    {% if form_errors.get('name') %}<span class="quote-field-error">{{ form_errors.get('name') }}</span>{% endif %}
+                </div>
+                <div class="form-group-row">
+                    <div class="form-group">
+                        <label for="quote-phone">Phone</label>
+                        <input id="quote-phone" name="phone" type="tel" autocomplete="tel" required maxlength="40" value="{{ form_values.get('phone', '') }}">
+                        {% if form_errors.get('phone') %}<span class="quote-field-error">{{ form_errors.get('phone') }}</span>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label for="quote-email">Email</label>
+                        <input id="quote-email" name="email" type="email" autocomplete="email" required maxlength="120" value="{{ form_values.get('email', '') }}">
+                        {% if form_errors.get('email') %}<span class="quote-field-error">{{ form_errors.get('email') }}</span>{% endif %}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="quote-address">Service address</label>
+                    <input id="quote-address" name="address" type="text" autocomplete="street-address" required maxlength="200" value="{{ form_values.get('address', '') }}" placeholder="Street, city">
+                    {% if form_errors.get('address') %}<span class="quote-field-error">{{ form_errors.get('address') }}</span>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="quote-details">What do you need? <span class="quote-optional">optional</span></label>
+                    <input id="quote-details" name="details" type="text" maxlength="200" value="{{ form_values.get('details', '') }}" placeholder="Example: 75 inch TV above the fireplace">
+                </div>
+                <button class="btn_one submit-quote-btn" type="submit">Next</button>
+            </form>
+            {% if form_error and fallback_form_url %}
+            <p class="quote-fallback"><a href="{{ fallback_form_url }}">Continue to the full quote form</a></p>
+            {% endif %}
         </div>
         <figure class="quote-trust">
             <img src="{{ url_for('static', filename='assets/quote-trust-install.jpg') }}" width="1400" height="1867" alt="Wall-mounted TV and soundbar above a media console in a Southern Utah home" loading="lazy" decoding="async">
