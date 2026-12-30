@@ -9,6 +9,7 @@ import time
 from urllib.parse import urlencode, urlparse, urlunparse, parse_qsl
 
 import jobber_meta
+import quote_forms
 
 log = logging.getLogger("quote_intake")
 
@@ -458,6 +459,155 @@ def jobber_form_url(base_url, utms):
         if utms.get(key):
             query[key] = utms[key]
     return urlunparse(parsed._replace(query=urlencode(query)))
+
+
+MAX_PHOTOS = 10
+MAX_PHOTO_BYTES = 12 * 1024 * 1024
+PHOTO_TYPES = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/gif": ".gif",
+    "image/webp": ".webp",
+    "image/avif": ".avif",
+    "image/heic": ".heic",
+    "image/heif": ".heif",
+    "application/pdf": ".pdf",
+}
+
+
+def _ensure_photo_table(store):
+    blob = "BYTEA" if store.pg else "BLOB"
+    with store._lock, store._connect() as conn:
+        cur = conn.cursor()
+        cur.execute(
+            "CREATE TABLE IF NOT EXISTS quote_photos ("
+            "token TEXT PRIMARY KEY, request_id TEXT, content_type TEXT, "
+            f"filename TEXT, data {blob}, created_at BIGINT)"
+        )
+        conn.commit()
+
+
+def collect_details(service, form):
+    spec = quote_forms.form_for(service)
+    answers = {}
+    errors = {}
+    for field in spec["fields"]:
+        if field["type"] in ("photos", "note"):
+            continue
+        if field["type"] == "multi":
+            values = [clean(value, 200) for value in form.getlist(field["name"])]
+            values = [value for value in values if value in field["options"]]
+            answers[field["name"]] = values
+            if field["required"] and not values:
+                errors[field["name"]] = "Required"
+        else:
+            value = clean(form.get(field["name"]), 2000 if field["type"] == "textarea" else 300)
+            if field["type"] in ("radio", "select") and value and value not in field["options"]:
+                value = ""
+            answers[field["name"]] = value
+            if field["required"] and not value:
+                errors[field["name"]] = "Required"
+    return answers, errors
+
+
+def details_note(service, answers, photo_urls):
+    spec = quote_forms.form_for(service)
+    lines = ["Website step-2 service details"]
+    for field in spec["fields"]:
+        if field["type"] in ("photos", "note"):
+            continue
+        value = answers.get(field["name"])
+        if isinstance(value, list):
+            shown = ", ".join(value) if value else "—"
+        else:
+            shown = value or "—"
+        lines.append(f"{field['label']}: {shown}")
+    if photo_urls:
+        lines.append("Photos:")
+        lines.extend(photo_urls)
+    else:
+        lines.append("Photos: —")
+    return "\n".join(lines)
+
+
+def save_photos(request_id, files):
+    saved = []
+    errors = []
+    chosen = [item for item in files if item and item.filename]
+    if len(chosen) > MAX_PHOTOS:
+        return [], "Please upload 10 photos or fewer."
+    store = jobber_meta.store()
+    _ensure_photo_table(store)
+    for item in chosen:
+        content_type = (item.mimetype or "").split(";")[0].strip().lower()
+        if content_type not in PHOTO_TYPES:
+            errors.append(item.filename)
+            continue
+        data = item.read(MAX_PHOTO_BYTES + 1)
+        if not data or len(data) > MAX_PHOTO_BYTES:
+            errors.append(item.filename)
+            continue
+        token = secrets.token_urlsafe(18)
+        filename = clean(item.filename, 120) or ("photo" + PHOTO_TYPES[content_type])
+        with store._lock, store._connect() as conn:
+            cur = conn.cursor()
+            cur.execute(
+                store._q(
+                    "INSERT INTO quote_photos "
+                    "(token, request_id, content_type, filename, data, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?)"
+                ),
+                (token, request_id, content_type, filename, data, int(time.time())),
+            )
+            conn.commit()
+        saved.append({"token": token, "filename": filename, "content_type": content_type})
+    if errors:
+        return saved, "Please upload JPG, PNG, GIF, WEBP, HEIC, or PDF files under 12 MB."
+    return saved, None
+
+
+def load_photo(token):
+    store = jobber_meta.store()
+    _ensure_photo_table(store)
+    with store._lock, store._connect() as conn:
+        cur = conn.cursor()
+        cur.execute(
+            store._q("SELECT content_type, filename, data FROM quote_photos WHERE token = ?"),
+            (token,),
+        )
+        row = cur.fetchone()
+    if not row:
+        return None
+    data = row[2]
+    if isinstance(data, memoryview):
+        data = data.tobytes()
+    return {"content_type": row[0], "filename": row[1], "data": data}
+
+
+def submit_details(request_id, service, answers, photo_urls):
+    note = details_note(service, answers, photo_urls)
+    if dry_run() or not request_id or request_id == "dry-run":
+        return note
+    payload = {"message": note}
+    if photo_urls:
+        payload["attachments"] = [{"url": url} for url in photo_urls]
+    try:
+        data = jobber_meta.graphql(REQUEST_NOTE, {
+            "requestId": request_id,
+            "input": payload,
+        })
+        _user_errors(data, "requestCreateNote")
+    except jobber_meta.JobberError as exc:
+        if not photo_urls:
+            raise
+        log.warning("Jobber photo attachments were not saved: %s", exc)
+        data = jobber_meta.graphql(REQUEST_NOTE, {
+            "requestId": request_id,
+            "input": {"message": note},
+        })
+        _user_errors(data, "requestCreateNote")
+    return note
 
 
 def send_meta_lead(lead, event_id, request_ip, user_agent):

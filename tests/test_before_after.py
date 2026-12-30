@@ -43,7 +43,7 @@ def test_homepage_has_interactive_before_after_section(client):
     assert "See the Difference" in html
     assert 'data-ba-slider' in html
     assert html.count("data-ba-slider") == 4
-    assert "style.css?v=20261229ba2" in html
+    assert "style.css?v=20261230step2" in html
     assert "script.js?v=20261229ba2" in html
     for pair_id in PAGE_PAIRS["/"]:
         assert f"{pair_id}-before-" in html

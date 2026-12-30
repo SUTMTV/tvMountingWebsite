@@ -59,8 +59,10 @@ In Meta Events Manager, open pixel 1713880446802417 -> Settings -> Conversions A
 ## 5. Two-step quote form
 
 `/quote` now collects name, phone, email, and service address, creates or matches a
-Jobber client, opens a request immediately, then sends the visitor to the hosted
-Jobber form for TV size, wall type, and photos.
+Jobber client, and opens a request immediately. Step 2 stays on this site and asks
+only the service-detail questions from the matching Jobber form. Those answers,
+and any photos, are saved on the step-1 request. The hosted Jobber form is only a
+fallback if that update fails.
 
 No new secret is required if the existing Jobber app, `DATABASE_URL`, and Meta
 token are already on Render. You do need to:

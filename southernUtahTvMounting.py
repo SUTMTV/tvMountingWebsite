@@ -1,10 +1,11 @@
-from flask import Flask, Response, render_template, request, redirect, url_for, session
+from flask import Flask, Response, render_template, request, redirect, url_for, session, abort
 import json
 import os
 import uuid
 from xml.sax.saxutils import escape
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024 * 10 + 1024 * 1024
 
 REVIEWS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reviews.json")
 SITE_ORIGIN = "https://www.southernutahtvmounting.com"
@@ -236,6 +237,7 @@ def canonical_url(path):
 
 import jobber_meta  # Jobber -> Meta Conversions API sync (see SETUP.md)
 import quote_intake
+import quote_forms
 jobber_meta.init_app(app)
 
 # Jobber hosted quote form. Jobber only auto-redirects to /thank-you from the hosted form
@@ -313,7 +315,9 @@ def quote():
     if request.form.get(quote_intake.HONEYPOT_FIELD):
         return render_template("quote-continue.html", continue_url=form_url,
                                fire_conversions=False, event_id="", service=service,
-                               handoff_error=False)
+                               handoff_error=True, fallback_only=True,
+                               form_spec=None, csrf_token="", form_values={},
+                               form_errors={}, form_error=None)
 
     if not quote_intake.csrf_ok(session, request.form.get("csrf_token")):
         return render_template(
@@ -363,6 +367,12 @@ def quote():
             event_id="",
             service=service,
             handoff_error=True,
+            fallback_only=True,
+            form_spec=None,
+            csrf_token="",
+            form_values={},
+            form_errors={},
+            form_error=None,
         )
 
     event_id = uuid.uuid4().hex
@@ -379,29 +389,88 @@ def quote():
     return redirect(url_for("quote_continue"))
 
 
-@app.route("/quote/continue")
-def quote_continue():
-    handoff = session.get("quote_handoff") or {}
-    continue_url = handoff.get("continue_url")
-    if not continue_url:
-        return redirect(url_for("quote"))
+def _quote_continue_page(handoff, fire_conversions, form_values=None, form_errors=None, form_error=None, status=200):
+    service = handoff.get("service") or "tv-mounting"
     response = app.make_response(render_template(
         "quote-continue.html",
-        continue_url=continue_url,
-        fire_conversions=True,
+        continue_url=handoff.get("continue_url") or "",
+        fire_conversions=fire_conversions,
         event_id=handoff.get("event_id") or "",
-        service=handoff.get("service") or "tv-mounting",
+        service=service,
         handoff_error=False,
+        fallback_only=False,
+        form_spec=quote_forms.form_for(service),
+        csrf_token=quote_intake.csrf_token(session),
+        form_values=form_values or {},
+        form_errors=form_errors or {},
+        form_error=form_error,
     ))
-    response.set_cookie(
-        "sutv_lead_captured",
-        "1",
-        max_age=6 * 60 * 60,
-        secure=bool(os.environ.get("RENDER")),
-        samesite="Lax",
-        httponly=False,
-    )
+    response.status_code = status
+    if fire_conversions:
+        response.set_cookie(
+            "sutv_lead_captured",
+            "1",
+            max_age=6 * 60 * 60,
+            secure=bool(os.environ.get("RENDER")),
+            samesite="Lax",
+            httponly=False,
+        )
     return response
+
+
+@app.route("/quote/continue", methods=["GET", "POST"])
+def quote_continue():
+    handoff = session.get("quote_handoff") or {}
+    if not handoff.get("request_id"):
+        return redirect(url_for("quote"))
+    if request.method == "GET":
+        return _quote_continue_page(handoff, fire_conversions=True)
+
+    if not quote_intake.csrf_ok(session, request.form.get("csrf_token")):
+        return _quote_continue_page(
+            handoff, False, request.form, {}, "Please submit the form again.", 400
+        )
+    service = handoff.get("service") or "tv-mounting"
+    answers, errors = quote_intake.collect_details(service, request.form)
+    photos, photo_error = quote_intake.save_photos(
+        handoff.get("request_id"), request.files.getlist("photos")
+    )
+    if photo_error:
+        errors["photos"] = photo_error
+    if errors:
+        return _quote_continue_page(
+            handoff, False, request.form, errors, "Please fix the highlighted fields.", 400
+        )
+    photo_urls = [
+        SITE_ORIGIN + url_for("quote_photo", token=photo["token"])
+        for photo in photos
+    ]
+    try:
+        quote_intake.submit_details(handoff.get("request_id"), service, answers, photo_urls)
+    except Exception as exc:
+        app.logger.warning("Quote details could not update the Jobber request: %s", exc)
+        return _quote_continue_page(
+            handoff,
+            False,
+            request.form,
+            {},
+            "We could not save these details just now. Use the full quote form, or call (928) 533-5549.",
+            200,
+        )
+    session["quote_details_saved"] = True
+    return redirect(url_for("thank_you"))
+
+
+@app.route("/quote/photos/<token>")
+def quote_photo(token):
+    photo = quote_intake.load_photo(token)
+    if not photo:
+        abort(404)
+    return Response(
+        photo["data"],
+        mimetype=photo["content_type"],
+        headers={"Content-Disposition": f"inline; filename=\"{photo['filename']}\""},
+    )
 
 
 @app.route("/get-a-quote", strict_slashes=False)
