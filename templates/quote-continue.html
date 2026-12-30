@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div id="content-container">
+    <div class="quote-layout">
+        <div id="quote-container" class="animated fadeIn">
+            <div class="quote-header">
+                {% if handoff_error or fallback_only %}
+                <h1>Continue your quote</h1>
+                <p>We could not save the short form just now. Use the full quote form, or call (928) 533-5549.</p>
+                {% else %}
+                <h1>Project details</h1>
+                <p>Your contact details are saved. Add the job details below so we can price the work. We will not ask for your name, phone, email, or address again.</p>
+                {% endif %}
+            </div>
+            {% if handoff_error or fallback_only %}
+            <div class="quote-continue-actions">
+                <a href="{{ continue_url }}" class="btn_one submit-quote-btn" id="quote-continue-link">Continue to the full quote form</a>
+            </div>
+            {% else %}
+            {% if form_error %}
+            <p class="quote-form-error" role="alert">{{ form_error }}</p>
+            {% endif %}
+            {% if form_error and continue_url %}
+            <p class="quote-fallback"><a href="{{ continue_url }}">Continue to the full quote form</a></p>
+            {% endif %}
+            <form class="quote-form quote-details-form" method="post" action="{{ url_for('quote_continue') }}" enctype="multipart/form-data" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                {% for field in form_spec.fields %}
+                    {% if field.type == "note" %}
+                    <p class="quote-field-note">{{ field.label }}</p>
+                    {% elif field.type == "photos" %}
+                    <div class="form-group">
+                        <label for="quote-photos">{{ field.label }} <span class="quote-optional">optional, up to 10</span></label>
+                        <input id="quote-photos" name="photos" type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.heic,.pdf,image/jpeg,image/png,image/gif,image/webp,image/avif,image/heic,application/pdf" multiple>
+                        {% if form_errors.get("photos") %}<span class="quote-field-error">{{ form_errors.get("photos") }}</span>{% endif %}
+                    </div>
+                    {% elif field.type == "multi" %}
+                    <fieldset class="form-group quote-choice-group">
+                        <legend>{{ field.label }}{% if not field.required %} <span class="quote-optional">optional</span>{% endif %}</legend>
+                        {% for option in field.options %}
+                        <label class="checkbox-item">
+                            <input type="checkbox" name="{{ field.name }}" value="{{ option }}" {% if form_values.getlist is defined and option in form_values.getlist(field.name) %}checked{% endif %}>
+                            <span>{{ option }}</span>
+                        </label>
+                        {% endfor %}
+                        {% if form_errors.get(field.name) %}<span class="quote-field-error">{{ form_errors.get(field.name) }}</span>{% endif %}
+                    </fieldset>
+                    {% elif field.type == "radio" %}
+                    <fieldset class="form-group quote-choice-group">
+                        <legend>{{ field.label }}{% if not field.required %} <span class="quote-optional">optional</span>{% endif %}</legend>
+                        {% for option in field.options %}
+                        <label class="checkbox-item">
+                            <input type="radio" name="{{ field.name }}" value="{{ option }}" {% if form_values.get(field.name) == option %}checked{% endif %}>
+                            <span>{{ option }}</span>
+                        </label>
+                        {% endfor %}
+                        {% if form_errors.get(field.name) %}<span class="quote-field-error">{{ form_errors.get(field.name) }}</span>{% endif %}
+                    </fieldset>
+                    {% elif field.type == "select" %}
+                    <div class="form-group">
+                        <label for="quote-{{ field.name }}">{{ field.label }}{% if not field.required %} <span class="quote-optional">optional</span>{% endif %}</label>
+                        <select id="quote-{{ field.name }}" name="{{ field.name }}">
+                            <option value="">Choose an option</option>
+                            {% for option in field.options %}
+                            <option value="{{ option }}" {% if form_values.get(field.name) == option %}selected{% endif %}>{{ option }}</option>
+                            {% endfor %}
+                        </select>
+                        {% if form_errors.get(field.name) %}<span class="quote-field-error">{{ form_errors.get(field.name) }}</span>{% endif %}
+                    </div>
+                    {% elif field.type == "textarea" %}
+                    <div class="form-group">
+                        <label for="quote-{{ field.name }}">{{ field.label }}{% if not field.required %} <span class="quote-optional">optional</span>{% endif %}</label>
+                        <textarea id="quote-{{ field.name }}" name="{{ field.name }}" rows="4" maxlength="2000">{{ form_values.get(field.name, "") }}</textarea>
+                        {% if form_errors.get(field.name) %}<span class="quote-field-error">{{ form_errors.get(field.name) }}</span>{% endif %}
+                    </div>
+                    {% else %}
+                    <div class="form-group">
+                        <label for="quote-{{ field.name }}">{{ field.label }}{% if not field.required %} <span class="quote-optional">optional</span>{% endif %}</label>
+                        <input id="quote-{{ field.name }}" name="{{ field.name }}" type="text" maxlength="300" value="{{ form_values.get(field.name, "") }}">
+                        {% if form_errors.get(field.name) %}<span class="quote-field-error">{{ form_errors.get(field.name) }}</span>{% endif %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+                <button class="btn_one submit-quote-btn" type="submit">Send project details</button>
+            </form>
+            {% endif %}
+        </div>
+        <figure class="quote-trust">
+            <img src="{{ url_for('static', filename='assets/quote-trust-install.jpg') }}" width="1400" height="1867" alt="Wall-mounted TV and soundbar above a media console in a Southern Utah home" loading="lazy" decoding="async">
+            <figcaption>Recent Southern Utah TV and soundbar install</figcaption>
+        </figure>
+    </div>
+</div>
+{% if fire_conversions %}
+<script>
+  (function () {
+    try {
+      sessionStorage.setItem('sutv_quote_converted', 'true');
+      sessionStorage.setItem('sutv_ga4_lead_sent', 'true');
+      sessionStorage.setItem('sutv_meta_lead_sent', 'true');
+      sessionStorage.setItem('sutv_lead_captured', 'true');
+    } catch (e) {}
+    if (typeof gtag === 'function') {
+      gtag('event', 'conversion', { send_to: 'AW-17916285260/tPQfCJymy_sbEMyik99C' });
+      gtag('event', 'generate_lead', {
+        send_to: 'G-3W68VT76BQ',
+        lead_source: 'quote_request',
+        page_path: window.location.pathname
+      });
+    }
+    if (typeof fbq === 'function') {
+      var metaEventId = {{ event_id|tojson }};
+      fbq('track', 'Lead', { content_name: 'Quote Request' }, { eventID: metaEventId });
+    }
+  })();
+</script>
+{% endif %}
+{% endblock %}
