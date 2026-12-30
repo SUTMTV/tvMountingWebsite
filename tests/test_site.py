@@ -55,10 +55,10 @@ def test_media_walls_page_lists_lite_packages_without_rejected_photo(client):
     assert "Starting at $5,223" in html
     assert "Early-Bird Launch Offer" in html
     assert "$400 off labor" in html
-    assert JOBBER_MEDIA_WALL_QUOTE_URL in html
+    assert "/quote?service=media-walls" in html
+    assert JOBBER_MEDIA_WALL_QUOTE_URL not in html
     assert "work_request_embed_snippet.js" not in html
     assert "embedded_work_request_form" not in html
-    assert 'href="/quote"' not in html
     media_wall_quote_labels = [
         "Get a Media Wall Quote",
         "Claim the Early-Bird Offer",
@@ -67,11 +67,11 @@ def test_media_walls_page_lists_lite_packages_without_rejected_photo(client):
     for label in media_wall_quote_labels:
         assert label in html, label
     for tag in re.findall(r"<a [^>]*>", html):
-        if JOBBER_MEDIA_WALL_QUOTE_URL in tag:
+        if "/quote?service=media-walls" in tag:
             assert "_blank" not in tag, tag
     assert "1419473" not in html
     assert "5479544" not in html
-    assert html.count(JOBBER_MEDIA_WALL_QUOTE_URL) >= 8
+    assert html.count("/quote?service=media-walls") >= 8
     assert "(928) 533-5549" in html
     assert "TVFireplace.jpg" not in html
     assert "SoundBarInstall.jpg" in html
@@ -82,11 +82,12 @@ def test_media_walls_page_lists_lite_packages_without_rejected_photo(client):
 def test_quote_buttons_use_hosted_form_same_tab(client):
     for path in ["/", "/contact", "/quote", "/standard_service", "/sound_bar_service"]:
         html = client.get(path).get_data(as_text=True)
-        assert JOBBER_QUOTE_URL in html, path
+        assert 'href="/quote"' in html, path
+        assert JOBBER_QUOTE_URL not in html, path
         assert JOBBER_MEDIA_WALL_QUOTE_URL not in html, path
         assert JOBBER_SPEAKER_QUOTE_URL not in html, path
         for tag in re.findall(r"<a [^>]*>", html):
-            if JOBBER_QUOTE_URL in tag:
+            if 'href="/quote"' in tag:
                 assert "_blank" not in tag, (path, tag)
 
 
@@ -95,8 +96,9 @@ def test_header_quote_flow_stays_on_tv_mounting_form(client):
         response = client.get(path)
         html = response.get_data(as_text=True)
         assert response.status_code == 200, path
-        assert JOBBER_QUOTE_URL in html, path
-        assert "1419473" in html, path
+        assert 'href="/quote"' in html, path
+        assert JOBBER_QUOTE_URL not in html, path
+        assert "1419473" not in html, path
         assert JOBBER_MEDIA_WALL_QUOTE_URL not in html, path
         assert "5479468" not in html, path
         assert JOBBER_SPEAKER_QUOTE_URL not in html, path
@@ -104,7 +106,8 @@ def test_header_quote_flow_stays_on_tv_mounting_form(client):
     contact = client.get("/contact").get_data(as_text=True)
     quote = client.get("/quote").get_data(as_text=True)
     assert 'href="/quote"' in contact
-    assert JOBBER_QUOTE_URL in quote
+    assert 'name="address"' in quote
+    assert "Next" in quote
 
 
 def test_media_walls_header_and_body_use_media_wall_form_only(client):
@@ -113,13 +116,13 @@ def test_media_walls_header_and_body_use_media_wall_form_only(client):
     assert response.status_code == 200
     assert "1419473" not in html
     assert JOBBER_QUOTE_URL not in html
-    assert JOBBER_MEDIA_WALL_QUOTE_URL in html
+    assert JOBBER_MEDIA_WALL_QUOTE_URL not in html
     quote_hrefs = re.findall(r'<a [^>]*href="([^"]+)"', html)
-    jobber_hrefs = [href for href in quote_hrefs if "getjobber.com" in href or href == "/quote"]
-    assert jobber_hrefs
-    assert all(href == JOBBER_MEDIA_WALL_QUOTE_URL for href in jobber_hrefs)
-    assert 'class="btn_one btn-primary" href="' + JOBBER_MEDIA_WALL_QUOTE_URL + '"' in html
-    assert 'class="services-overlay-quote" href="' + JOBBER_MEDIA_WALL_QUOTE_URL + '"' in html
+    quote_starts = [href for href in quote_hrefs if href.startswith("/quote")]
+    assert quote_starts
+    assert all(href == "/quote?service=media-walls" for href in quote_starts)
+    assert 'class="btn_one btn-primary" href="/quote?service=media-walls"' in html
+    assert 'class="services-overlay-quote" href="/quote?service=media-walls"' in html
     assert "5479544" not in html
     assert JOBBER_SPEAKER_QUOTE_URL not in html
 
@@ -132,13 +135,13 @@ def test_speaker_installation_page_and_quote_routing(client):
     assert "5479468" not in html
     assert JOBBER_QUOTE_URL not in html
     assert JOBBER_MEDIA_WALL_QUOTE_URL not in html
-    assert JOBBER_SPEAKER_QUOTE_URL in html
+    assert JOBBER_SPEAKER_QUOTE_URL not in html
     quote_hrefs = re.findall(r'<a [^>]*href="([^"]+)"', html)
-    jobber_hrefs = [href for href in quote_hrefs if "getjobber.com" in href or href == "/quote"]
-    assert jobber_hrefs
-    assert all(href == JOBBER_SPEAKER_QUOTE_URL for href in jobber_hrefs)
-    assert 'class="btn_one btn-primary" href="' + JOBBER_SPEAKER_QUOTE_URL + '"' in html
-    assert 'class="services-overlay-quote" href="' + JOBBER_SPEAKER_QUOTE_URL + '"' in html
+    quote_starts = [href for href in quote_hrefs if href.startswith("/quote")]
+    assert quote_starts
+    assert all(href == "/quote?service=speakers" for href in quote_starts)
+    assert 'class="btn_one btn-primary" href="/quote?service=speakers"' in html
+    assert 'class="services-overlay-quote" href="/quote?service=speakers"' in html
     for anchor in ["services-heading", "packages-heading", "process-heading", "speaker-cta-heading"]:
         assert f'id="{anchor}"' in html, anchor
     assert "Soundbar Mounting" in html
@@ -188,7 +191,7 @@ PAGE_ASSET_MARKERS = {
     "/samsung_frame_install_service": ["frame-tv-art.jpg"],
     "/sound_bar_service": ["soundbar-console.jpg", "SoundBarInstall.jpg"],
     "/standard_service": ["standard-mount-clean.jpg"],
-    "/quote": ["quote-trust-install.jpg", JOBBER_QUOTE_URL],
+    "/quote": ["quote-trust-install.jpg", 'name="address"', "Next"],
 }
 
 
@@ -207,9 +210,9 @@ def test_new_upgrade_assets_and_pages_render(client):
     media = client.get("/media-walls").get_data(as_text=True)
     speaker = client.get("/speaker-installation").get_data(as_text=True)
     quote = client.get("/quote").get_data(as_text=True)
-    assert JOBBER_MEDIA_WALL_QUOTE_URL in media
-    assert JOBBER_SPEAKER_QUOTE_URL in speaker
-    assert JOBBER_QUOTE_URL in quote
+    assert "/quote?service=media-walls" in media
+    assert "/quote?service=speakers" in speaker
+    assert 'name="address"' in quote
     assert "SoundBarInstall.jpg" in media
     assert "InWallConcealment.JPG" in media
     assert "SoundBarInstall.jpg" in speaker
